@@ -109,7 +109,7 @@ async function notify(m) {
   if (prefs.sound) beep();
   toast("@" + data.username + ": " + text, { id: m.sender_id, username: data.username });
   if (!prefs.notify || !document.hidden || window.Notification?.permission !== "granted") return;
-  const options = { body: text, tag: m.sender_id, data: { id: m.sender_id, username: data.username } };
+  const options = { icon: "icons/icon-192.png", body: text, tag: m.sender_id, data: { id: m.sender_id, username: data.username } };
   const reg = await swReady && await navigator.serviceWorker.ready;
   if (reg) reg.showNotification("@" + data.username, options);
   else new Notification("@" + data.username, options);
@@ -131,3 +131,26 @@ function resetSettings() {
   document.title = "Kyo Chat";
   swReady?.then(r => r?.getNotifications()).then(list => list?.forEach(n => n.close()));
 }
+
+// Install as an app
+let installEvent = null;
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function showInstall() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("install").hidden = !installEvent || installed();
+  $("installHelp").textContent = installed() ? "Kyo Chat is installed."
+    : installEvent ? "Adds Kyo Chat to your home screen."
+    : ios ? "On iPhone: open this site in Safari, tap Share, then Add to Home Screen."
+    : "Open your browser menu and choose Install app or Add to Home screen.";
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; showInstall(); });
+window.addEventListener("appinstalled", () => { installEvent = null; $("install").hidden = true; $("installHelp").textContent = "Kyo Chat is installed."; });
+$("install").onclick = async () => {
+  const event = installEvent;
+  if (!event) return;
+  installEvent = null;
+  await event.prompt();
+  await event.userChoice;
+  showInstall();
+};
+showInstall();

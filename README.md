@@ -20,6 +20,9 @@ Chat photos, voice notes and status content are encrypted in the browser before 
 ## Profiles, notifications and appearance
 Run `schema-profile.sql` once for display names and "about" (not end-to-end encrypted). Notifications work only while the app is open or in a background tab; there is no push when it is closed. Appearance choices are saved per device. Icons are from Lucide (see LUCIDE-LICENSE).
 
+## Install as an app (PWA)
+Android/Chrome: Settings tab > Install Kyo Chat, or browser menu > Install app. iPhone: Safari > Share > Add to Home Screen. It needs internet to chat, and there is still no push notification when the app is closed.
+
 ## Test
 Open the site in two browsers, make two accounts, search one username from the other and chat.
 

@@ -1,4 +1,30 @@
-// Shows notifications and reopens the chat when one is tapped
+// Makes Kyo Chat installable, keeps a copy of the app files, and handles notification taps.
+// Only the app's own files are cached. Messages and Supabase requests are never stored here.
+const CACHE = "kyo-chat-v5";
+const FILES = ["./", "index.html", "style.css", "config.js", "supabase.js", "icons.js", "crypto.js", "app.js", "media.js", "extras.js", "settings.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "emoji/smile.svg", "emoji/laugh.svg", "emoji/love.svg", "emoji/cool.svg", "emoji/cry.svg", "emoji/angry.svg", "emoji/shock.svg", "emoji/wink.svg", "emoji/sleep.svg", "emoji/think.svg", "emoji/fire.svg", "emoji/heart.svg"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+// Newest version from the internet first; saved copy only when offline
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  const key = e.request.mode === "navigate" ? "./" : e.request;
+  e.respondWith(fetch(e.request).then(res => {
+    if (res.ok) {
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy)));
+    }
+    return res;
+  }).catch(async () => await caches.match(key, { ignoreSearch: true }) || Response.error()));
+});
+
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
