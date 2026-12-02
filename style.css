@@ -89,3 +89,55 @@ dialog header{justify-content:space-between}
   #app.open #chat{display:flex}
   #back{display:block}
 }
+
+.emo{width:1.45em;height:1.45em;vertical-align:-.35em;margin:0 1px}
+#picker{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 10px;background:var(--bg);border-top:1px solid var(--line)}
+#picker button{background:none;padding:4px}
+#picker img{width:36px;height:36px;display:block;margin:auto}
+#emojiBtn{background:none;padding:8px 4px;display:flex;flex:none}
+#emojiBtn img{width:26px;height:26px}
+#replyBar{display:flex;align-items:center;gap:8px;margin:0 10px;padding:8px 10px;background:var(--bg);border-left:4px solid var(--red);border-radius:10px}
+#replyBar div{flex:1;min-width:0}
+#replyBar strong,.quote strong{display:block;color:var(--red);font-size:13px}
+#replyText,.quote span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote{border-left:3px solid var(--red);background:#0000000d;border-radius:8px;padding:5px 8px;margin-bottom:5px;cursor:pointer;min-width:130px;max-width:260px}
+.msg small{display:flex;justify-content:flex-end;align-items:center;gap:3px}
+.reply{background:none;color:var(--mute);padding:2px 6px 2px 0;font-size:11px;margin-right:auto}
+#status.typing{color:var(--red);font-weight:600}
+
+:root{--size:16px;--round:#121212;--photo:none}
+:root[data-theme=dark]{--bg:#141414;--soft:#212121;--line:#2e2e2e;--text:#f3f1f1;--mute:#a8a2a2;--chat:#0b0b0b;--round:#333;color-scheme:dark}
+:root{--mine:color-mix(in srgb,var(--red) 16%,var(--bg))}
+.icon{width:20px;height:20px;flex:none}
+button[data-icon],label[data-icon]{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#send .round{background:var(--round);display:grid;place-items:center}
+#send .round .icon{width:22px;height:22px}
+#attach{color:var(--mute)}
+#emojiBtn{color:var(--mute)}
+nav i{display:flex}
+.reply{display:flex;align-items:center;gap:3px}
+.reply .icon,.msg small span .icon{width:14px;height:14px}
+.msg small span{display:flex}
+.card.add .icon{position:absolute;top:52%;left:calc(50% - 10px);color:var(--red)}
+.msg{font-size:var(--size)}
+:root[data-shape=square] .msg{border-radius:5px}
+:root[data-wallpaper=dots] #msgs{background-image:radial-gradient(color-mix(in srgb,var(--red) 28%,transparent) 1.5px,transparent 2px);background-size:22px 22px}
+:root[data-wallpaper=lines] #msgs{background-image:repeating-linear-gradient(135deg,transparent 0 16px,color-mix(in srgb,var(--red) 10%,transparent) 16px 18px)}
+:root[data-wallpaper=grid] #msgs{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px}
+:root[data-wallpaper=glow] #msgs{background-image:radial-gradient(circle at 90% 10%,color-mix(in srgb,var(--red) 35%,transparent),transparent 55%),radial-gradient(circle at 0 100%,color-mix(in srgb,var(--red) 22%,transparent),transparent 50%)}
+:root[data-wallpaper=photo] #msgs{background:var(--photo) center/cover}
+#settingsView{padding-bottom:16px}
+#settingsView>*{flex:none}
+.panel{display:grid;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel label.me{justify-content:flex-start}
+.panel select{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px}
+.panel input[type=color]{width:56px;height:38px;padding:3px}
+.panel input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.panel input[type=file]{max-width:190px;padding:7px;font-size:13px}
+#profileForm{display:grid;gap:8px}
+#peerInfo{cursor:pointer}
+.profile{display:grid;justify-items:center;gap:8px;padding:20px;text-align:center;overflow-wrap:anywhere}
+.profile .avatar{width:96px;height:96px;font-size:34px}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(380px,100% - 24px);display:flex;gap:10px;align-items:center;text-align:left;background:#121212;color:#fff;box-shadow:0 8px 24px #0005;z-index:5}
+#toast span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

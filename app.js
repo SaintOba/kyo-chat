@@ -151,9 +151,10 @@ function enter() {
   $("code").value = $("pass").value = $("pass2").value = $("lockMsg").textContent = "";
   $("app").hidden = false;
   showMe();
+  loadSettings();
 
   const inbox = db.channel("inbox-" + me.id)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me.id}` }, p => incoming(p.new))
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me.id}` }, p => { notify(p.new); incoming(p.new); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `sender_id=eq.${me.id}` }, p => incoming(p.new))
     .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `sender_id=eq.${me.id}` }, p => incoming(p.new))
     .subscribe(s => { if (s === "SUBSCRIBED") { loadList(); if (peer) loadThread(); } });
@@ -232,7 +233,7 @@ async function loadList() {
   const items = rows.map(r => {
     const li = el("li", null, peer?.id === r.user_id ? "active" : ""), info = el("div");
     info.append(el("strong", "@" + r.username));
-    if (r.body) info.append(el("small", (r.sender_id === me.id ? "You: " : "") + preview(r.body)));
+    if (r.body) { const last = el("small", r.sender_id === me.id ? "You: " : ""); last.append(rich(preview(r.body))); info.append(last); }
     li.append(avatar(r.user_id, r.username), info);
     if (r.created_at) {
       const side = el("div", null, "side");
@@ -246,6 +247,7 @@ async function loadList() {
   if (!q) {
     const total = rows.reduce((n, r) => n + Number(r.unread || 0), 0);
     $("total").textContent = total; $("total").hidden = !total;
+    document.title = total ? `(${total}) Kyo Chat` : "Kyo Chat";
   }
   if (!items.length) items.push(el("li", res.error ? res.error.message : q ? "No user found" : "Search a username to start chatting", "empty"));
   $("list").replaceChildren(...items);
@@ -256,9 +258,13 @@ $("search").oninput = () => { clearTimeout(timer); timer = setTimeout(loadList, 
 
 async function openChat(p) {
   stopRecording(false);
+  if (peer?.id !== p.id) { setReply(null); $("text").value = ""; }
+  $("picker").hidden = true;
   peer = p; msgs.clear();
+  watchTyping(p.id);
   $("peer").textContent = "@" + p.username;
   $("peerAvatar").replaceChildren(avatar(p.id, p.username));
+  showPeer(p);
   $("send").hidden = false; $("verify").hidden = false; $("text").value = ""; composer();
   $("app").classList.add("open");
   $("search").value = "";
@@ -283,6 +289,7 @@ async function loadThread() {
 async function incoming(m) {
   if (!me || !keys) return;
   const other = m.sender_id === me.id ? m.recipient_id : m.sender_id;
+  if (peer?.id === other && m.sender_id === other && !m.read_at) clearTyping();
   if (peer?.id === other) {
     const text = await reveal(m, other);
     if (peer?.id !== other) return;
@@ -316,8 +323,18 @@ function render() {
   box.replaceChildren(...[...msgs.values()].sort((a, b) => a.id - b.id).map(m => {
     const mine = m.sender_id === me.id, d = el("div", null, "msg" + (mine ? " mine" : ""));
     const meta = el("small", clock(m.created_at));
-    if (mine) meta.append(el("span", m.read_at ? " ✓✓" : " ✓", m.read_at ? "read" : ""));
+    if (mine) {
+      const tick = el("span", null, m.read_at ? "read" : "");
+      tick.append(icon(m.read_at ? "check-check" : "check"));
+      meta.append(tick);
+    }
+    d.dataset.id = m.id;
+    const reply = el("button", "Reply", "reply");
+    reply.prepend(icon("reply"));
+    reply.type = "button"; reply.onclick = () => setReply(m);
+    meta.prepend(reply);
     d.append(content(m.text), meta);
+    d.ondblclick = () => setReply(m);
     return d;
   }).flatMap((node, i, all) => {
     const sorted = [...msgs.values()].sort((a, b) => a.id - b.id);
@@ -327,9 +344,12 @@ function render() {
   box.scrollTop = box.scrollHeight;
 }
 
-function showStatus() { $("status").textContent = peer ? (online.has(peer.id) ? "online" : "offline") : ""; }
+function showStatus() {
+  $("status").textContent = !peer ? "" : peerTyping ? "typing…" : online.has(peer.id) ? "online" : "offline";
+  $("status").classList.toggle("typing", !!peer && peerTyping);
+}
 
-$("back").onclick = () => { stopRecording(false); $("verify").hidden = true; $("send").hidden = true; $("peer").textContent = "Select a chat"; $("status").textContent = ""; $("msgs").replaceChildren(); $("app").classList.remove("open"); peer = null; msgs.clear(); loadList(); };
+$("back").onclick = () => { stopRecording(false); resetExtras(); $("text").value = ""; $("verify").hidden = true; $("send").hidden = true; $("peer").textContent = "Select a chat"; $("status").textContent = ""; $("msgs").replaceChildren(); $("app").classList.remove("open"); peer = null; msgs.clear(); loadList(); };
 
 // Encrypts and sends one message
 async function deliver(to, body) {
@@ -344,8 +364,8 @@ $("send").onsubmit = async e => {
   e.preventDefault();
   const body = $("text").value.replaceAll("\u0001", "").trim();
   if (!body || !peer) return;
-  const to = peer.id;
-  $("text").value = ""; composer();
-  try { await deliver(to, body); }
-  catch (err) { if (peer?.id === to) { $("text").value = body; composer(); } alert("Not sent: " + err.message); }
+  const to = peer.id, re = replyTo, original = re === null ? null : msgs.get(re);
+  $("text").value = ""; composer(); setReply(null); $("picker").hidden = true; lastSent = 0;
+  try { await deliver(to, re === null ? body : "\u0001" + JSON.stringify({ t: "text", text: body, re })); }
+  catch (err) { if (peer?.id === to) { $("text").value = body; composer(); setReply(original); } alert("Not sent: " + err.message); }
 };

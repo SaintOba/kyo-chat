@@ -12,7 +12,7 @@ function parse(text) {
 }
 function preview(text) {
   const p = parse(text);
-  return !p ? text : p.t === "image" ? "📷 Photo" : p.t === "voice" ? "🎤 Voice note" : "Unsupported message";
+  return !p ? text : p.t === "text" ? String(p.text) : p.t === "image" ? "Photo" : p.t === "voice" ? "Voice note" : "Unsupported message";
 }
 
 // Each file gets its own random key, which travels inside the encrypted message
@@ -52,9 +52,12 @@ function mediaNode(f, kind) {
 }
 
 function content(text) {
-  const p = parse(text);
-  if (!p) return document.createTextNode(text);
-  return ["image", "voice"].includes(p.t) ? mediaNode(p.file, p.t) : el("span", "Unsupported message");
+  const p = parse(text), out = document.createDocumentFragment();
+  if (!p) { out.append(rich(text)); return out; }
+  if (Number.isInteger(p.re)) out.append(quote(p.re));
+  if (p.t === "text") out.append(rich(p.text));
+  else out.append(["image", "voice"].includes(p.t) ? mediaNode(p.file, p.t) : el("span", "Unsupported message"));
+  return out;
 }
 
 // Redraws photos to shrink them; this also removes location data
@@ -72,11 +75,12 @@ async function shrink(file, max, square) {
 }
 
 async function sendFile(to, kind, blob) {
-  const from = me.id;
+  const from = me.id, re = replyTo ?? undefined;
+  setReply(null);
   await chatKey(to); // fail before uploading if we can't encrypt for them
   const file = await upload(`${from}/${to}`, blob);
   if (me?.id !== from) return;
-  await deliver(to, MARK + JSON.stringify({ t: kind, file }));
+  await deliver(to, MARK + JSON.stringify({ t: kind, file, re }));
 }
 
 $("photo").onchange = async e => {
@@ -123,7 +127,7 @@ $("mic").onclick = async () => {
   finally { starting = false; }
 };
 function recordingUi(on) {
-  $("mic").textContent = on ? "➤" : "🎤";
+  $("mic").replaceChildren(icon(on ? "send-horizontal" : "mic"));
   $("cancel").hidden = !on;
   $("text").disabled = on;
   $("text").placeholder = on ? "Recording…" : "Message";
@@ -134,7 +138,7 @@ function composer() {
   const typing = !!$("text").value.trim() && !rec;
   $("sendBtn").hidden = !typing; $("mic").hidden = typing;
 }
-$("text").oninput = composer;
+$("text").oninput = () => { composer(); sendTyping(); };
 $("cancel").onclick = () => stopRecording(false);
 
 // Profile pictures
@@ -185,17 +189,19 @@ async function deleteStatus(post, file) {
 let statusRun = 0;
 function addCard() {
   const c = el("button", null, "card add");
-  c.append(avatar(me.id, me.username), el("span", "+ Add status", "name"));
+  c.append(avatar(me.id, me.username), el("span", "Add status", "name"), icon("plus"));
   c.onclick = () => $("statusBox").showModal();
   return c;
 }
+
+function para(text) { const n = el("p"); n.append(rich(text)); return n; }
 
 function view(r, p) {
   const mine = r.owner_id === me.id;
   $("viewerName").textContent = mine ? "My status" : "@" + r.owner.username;
   const parts = [];
   if (p.file) parts.push(mediaNode(p.file, "image"));
-  if (p.text) parts.push(el("p", p.text));
+  if (p.text) parts.push(para(p.text));
   parts.push(el("small", new Date(r.created_at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })));
   if (mine) {
     const del = el("button", "Delete", "link");
@@ -223,7 +229,7 @@ async function loadStatuses() {
     if (p?.t !== "status") continue;
     const card = el("button", null, "card");
     if (p.file) fileUrl(p.file).then(url => { const img = el("img", null, "bg"); img.alt = ""; img.src = url; card.prepend(img); }).catch(() => {});
-    else card.append(el("span", p.text, "words"));
+    else { const words = el("span", null, "words"); words.append(rich(p.text)); card.append(words); }
     card.append(avatar(r.owner_id, r.owner.username), el("span", r.owner_id === id ? "My status" : "@" + r.owner.username, "name"));
     card.onclick = () => view(r, p);
     cards.push(card);
@@ -232,13 +238,16 @@ async function loadStatuses() {
 }
 
 const showStatuses = () => loadStatuses().catch(err => { if (me) $("statuses").replaceChildren(addCard(), el("p", err.message, "help")); });
-function tab(status) {
-  $("chatsView").hidden = status; $("statusView").hidden = !status;
-  $("openChats").classList.toggle("on", !status); $("openStatus").classList.toggle("on", status);
-  if (status) { $("statuses").replaceChildren(addCard()); showStatuses(); }
+function tab(name) {
+  for (const t of ["chats", "status", "settings"]) {
+    $(t + "View").hidden = t !== name;
+    $("open" + t[0].toUpperCase() + t.slice(1)).classList.toggle("on", t === name);
+  }
+  if (name === "status") { $("statuses").replaceChildren(addCard()); showStatuses(); }
 }
-$("openChats").onclick = () => tab(false);
-$("openStatus").onclick = () => tab(true);
+$("openChats").onclick = () => tab("chats");
+$("openStatus").onclick = () => tab("status");
+$("openSettings").onclick = () => tab("settings");
 $("closeStatus").onclick = () => $("statusBox").close();
 $("closeViewer").onclick = () => $("viewer").close();
 $("viewer").onclose = () => $("viewerBody").replaceChildren();
@@ -253,8 +262,10 @@ $("statusForm").onsubmit = async e => {
 };
 
 function resetMedia() {
+  resetSettings();
+  resetExtras();
   stopRecording(false);
   urls.forEach(u => URL.revokeObjectURL(u));
   urls.clear(); nodes.clear(); avatars.clear();
-  $("statusBox").close(); $("viewer").close(); tab(false); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
+  $("statusBox").close(); $("viewer").close(); tab("chats"); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
 }

@@ -17,6 +17,9 @@ Messages are encrypted in the browser (ECDH P-256, HKDF, AES-256-GCM). The priva
 ## Photos, voice notes and status
 Chat photos, voice notes and status content are encrypted in the browser before upload. Profile pictures are NOT end-to-end encrypted. File sizes, timing and who shared a status with whom are visible to the project owner. Status goes to people you have sent a message to, and hides after 24 hours; its files are deleted when the owner next opens Status. Voice notes are limited to 2 minutes.
 
+## Profiles, notifications and appearance
+Run `schema-profile.sql` once for display names and "about" (not end-to-end encrypted). Notifications work only while the app is open or in a background tab; there is no push when it is closed. Appearance choices are saved per device. Icons are from Lucide (see LUCIDE-LICENSE).
+
 ## Test
 Open the site in two browsers, make two accounts, search one username from the other and chat.
 

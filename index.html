@@ -49,9 +49,7 @@
   <aside>
     <header>
       <h2>Kyo<span>Chat</span></h2>
-      <label title="Change profile picture"><span id="myAvatar"></span><input id="avatarFile" type="file" accept="image/*" hidden></label>
-      <strong id="me" hidden></strong>
-      <button id="logout" class="link">Log out</button>
+
     </header>
     <div id="chatsView" class="view">
       <input id="search" type="search" placeholder="Search username">
@@ -62,27 +60,65 @@
       <div id="statuses"></div>
       <p class="help">Status lasts 24 hours and goes to people you've sent a message to.</p>
     </div>
+    <div id="settingsView" class="view" hidden>
+      <section class="panel">
+        <h3>Profile</h3>
+        <label class="me" title="Change profile picture"><span id="myAvatar"></span><span><strong id="me"></strong><small>Tap to change picture</small></span><input id="avatarFile" type="file" accept="image/*" hidden></label>
+        <form id="profileForm">
+          <input id="displayName" placeholder="Display name" maxlength="40">
+          <input id="about" placeholder="About you" maxlength="160">
+          <button>Save profile</button>
+          <small id="profileMsg" role="status"></small>
+        </form>
+        <small>Your picture, name and about are visible to signed-in users and are not end-to-end encrypted.</small>
+      </section>
+      <section class="panel">
+        <h3>Appearance</h3>
+        <label>Theme<select data-pref="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Accent colour<input type="color" data-pref="accent"></label>
+        <label>Wallpaper<select data-pref="wallpaper"><option value="plain">Plain</option><option value="dots">Dots</option><option value="lines">Lines</option><option value="grid">Grid</option><option value="glow">Glow</option><option value="photo">My photo</option></select></label>
+        <label>Use my own photo<input id="wallPhoto" type="file" accept="image/*"></label>
+        <label>Text size<select data-pref="size"><option value="14">Small</option><option value="16">Normal</option><option value="19">Large</option></select></label>
+        <label>Bubbles<select data-pref="shape"><option value="round">Rounded</option><option value="square">Square</option></select></label>
+        <button type="button" id="resetLook" class="link">Reset appearance</button>
+      </section>
+      <section class="panel">
+        <h3>Notifications</h3>
+        <label>Message sound<input type="checkbox" data-pref="sound"></label>
+        <label>Browser notifications<input type="checkbox" data-pref="notify"></label>
+        <label>Show message text<input type="checkbox" data-pref="preview"></label>
+        <small>Works while Kyo Chat is open, including in a background tab. It does not notify you once the app is closed.</small>
+      </section>
+      <button id="logout" class="link" data-icon="log-out">Log out</button>
+    </div>
     <nav>
-      <button id="openChats" class="on"><i>💬</i><span>Chats</span><b id="total" class="badge" hidden></b></button>
-      <button id="openStatus"><i>⭕</i><span>Status</span></button>
+      <button id="openChats" class="on"><i data-icon="message-circle"></i><span>Chats</span><b id="total" class="badge" hidden></b></button>
+      <button id="openStatus"><i data-icon="circle-dashed"></i><span>Status</span></button>
+      <button id="openSettings"><i data-icon="settings"></i><span>Settings</span></button>
     </nav>
   </aside>
   <section id="chat">
     <header>
-      <button id="back" class="link" aria-label="Back">&larr;</button>
+      <button id="back" class="link" aria-label="Back" data-icon="arrow-left"></button>
       <span id="peerAvatar"></span>
-      <div><strong id="peer">Select a chat</strong><small id="status"></small></div>
-      <button id="verify" class="link" hidden>Verify</button>
+      <div id="peerInfo" title="View profile"><strong id="peer">Select a chat</strong><small id="status"></small></div>
+      <button id="verify" class="link" data-icon="shield-check" aria-label="Verify safety number" title="Verify safety number" hidden></button>
     </header>
     <div id="msgs"></div>
+    <div id="replyBar" hidden>
+      <div><strong id="replyWho"></strong><span id="replyText"></span></div>
+      <button type="button" id="replyCancel" class="link" aria-label="Cancel reply" data-icon="x"></button>
+    </div>
+    <div id="picker" hidden></div>
     <form id="send" hidden>
       <div class="pill">
+        <button type="button" id="emojiBtn" aria-label="Kyo emojis" data-icon="smile"></button>
         <input id="text" placeholder="Message" maxlength="4000" autocomplete="off">
-        <label id="attach" title="Send photo">📷<input id="photo" type="file" accept="image/*" hidden></label>
+        <label id="attach" title="Send photo" data-icon="camera"><input id="photo" type="file" accept="image/*" hidden></label>
       </div>
       <button type="button" id="cancel" class="link" hidden>Cancel</button>
-      <button type="button" id="mic" class="round" aria-label="Voice note">🎤</button>
-      <button id="sendBtn" class="round" aria-label="Send" hidden>➤</button>
+      <button type="button" id="mic" class="round" aria-label="Voice note" data-icon="mic"></button>
+      <button id="sendBtn" class="round" aria-label="Send" data-icon="send-horizontal" hidden></button>
     </form>
   </section>
 </main>
@@ -100,10 +136,19 @@
   <div id="viewerBody"></div>
 </dialog>
 
+<dialog id="profileBox">
+  <header><strong>Profile</strong><button id="closeProfile" class="link">Close</button></header>
+  <div class="profile"><span id="pAvatar"></span><h2 id="pName"></h2><small id="pUser"></small><p id="pAbout"></p></div>
+</dialog>
+<button id="toast" hidden></button>
+
 <script src="supabase.js"></script>
 <script src="config.js"></script>
+<script src="icons.js"></script>
 <script src="crypto.js"></script>
 <script src="app.js"></script>
 <script src="media.js"></script>
+<script src="extras.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>
