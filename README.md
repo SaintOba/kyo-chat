@@ -1,0 +1,32 @@
+# Kyo Chat
+
+## Setup
+Use a fresh Supabase project. The encrypted `schema.sql` does not upgrade the first version.
+
+1. Create a project at supabase.com.
+2. SQL Editor: paste all of `schema.sql` and run it. Then paste all of `schema-media.sql` and run that too.
+3. Project Settings > API: copy the Project URL and anon/publishable key into `config.js`. Never use the service_role/secret key.
+4. Netlify: drag the `kyo-chat` folder into Netlify Drop (app.netlify.com/drop).
+5. Supabase > Authentication > URL Configuration: set Site URL to your Netlify link.
+
+For quick testing you can turn off "Confirm email" under Authentication settings. Turn it back on before real users join.
+
+## Encryption
+Messages are encrypted in the browser (ECDH P-256, HKDF, AES-256-GCM). The private key is stored in the database only after being locked with the user's passphrase (PBKDF2, 600,000 rounds). Contacts can compare safety numbers with the Verify button. At setup each user gets a recovery key. "Forgot passphrase?" uses it to set a new passphrase and issues a new recovery key. Logging out removes the key from that device.
+
+## Photos, voice notes and status
+Chat photos, voice notes and status content are encrypted in the browser before upload. Profile pictures are NOT end-to-end encrypted. File sizes, timing and who shared a status with whom are visible to the project owner. Status goes to people you have sent a message to, and hides after 24 hours; its files are deleted when the owner next opens Status. Voice notes are limited to 2 minutes.
+
+## Test
+Open the site in two browsers, make two accounts, search one username from the other and chat.
+
+## Limits of version 1
+- One-to-one chats; the latest 100 messages per chat
+- Who messaged whom, when, read status and usernames are not encrypted
+- No forward secrecy: if someone gets a user's private key (or passphrase plus database access), they can read that user's past messages
+- If both the passphrase and recovery key are lost, old messages cannot be recovered
+- Anyone with a user's recovery key and access to their account can read their chats
+- Whoever controls the website files (you, Netlify, or an attacker who gets in) could ship code that reads messages
+- A weak passphrase can be guessed by someone who copies the database
+- This code has not had an independent security audit
+- Online status uses a shared channel; anyone with the public key could see which user IDs are online

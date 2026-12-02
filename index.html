@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Kyo Chat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="auth">
+  <form id="authForm">
+    <h1>Kyo<span>Chat</span></h1>
+    <input id="username" placeholder="Username (a-z, 0-9, _)" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" hidden>
+    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Password" minlength="6" autocomplete="current-password" required>
+    <button id="authBtn">Log in</button>
+    <p id="authMsg" role="status"></p>
+    <button type="button" id="toggle" class="link">New here? Create an account</button>
+  </form>
+</section>
+
+<section id="lock" hidden>
+  <form id="lockForm">
+    <h1 id="lockTitle"></h1>
+    <p id="lockHelp"></p>
+    <input id="code" placeholder="Recovery key" autocomplete="off" autocapitalize="characters" spellcheck="false" hidden>
+    <input id="pass" type="password" placeholder="Encryption passphrase" autocomplete="off" required>
+    <input id="pass2" type="password" placeholder="Repeat passphrase" autocomplete="off">
+    <button id="lockBtn">Continue</button>
+    <p id="lockMsg" role="status"></p>
+    <button type="button" id="forgot" class="link" hidden>Forgot passphrase?</button>
+    <button type="button" id="lockOut" class="link">Log out</button>
+  </form>
+</section>
+
+<section id="recovery" hidden>
+  <form id="recForm">
+    <h1>Save your recovery key</h1>
+    <p class="help">If you forget your passphrase, this is the only way back into your chats. Keep it private, in a password manager or written down somewhere safe. It won't be shown again.</p>
+    <output id="recCode"></output>
+    <button type="button" id="copy" class="link">Copy</button>
+    <label><input type="checkbox" required> I have saved my recovery key</label>
+    <button>Continue</button>
+    <button type="button" id="recOut" class="link">Log out</button>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <aside>
+    <header>
+      <h2>Kyo<span>Chat</span></h2>
+      <label title="Change profile picture"><span id="myAvatar"></span><input id="avatarFile" type="file" accept="image/*" hidden></label>
+      <strong id="me" hidden></strong>
+      <button id="logout" class="link">Log out</button>
+    </header>
+    <div id="chatsView" class="view">
+      <input id="search" type="search" placeholder="Search username">
+      <ul id="list"></ul>
+    </div>
+    <div id="statusView" class="view" hidden>
+      <h3>Status</h3>
+      <div id="statuses"></div>
+      <p class="help">Status lasts 24 hours and goes to people you've sent a message to.</p>
+    </div>
+    <nav>
+      <button id="openChats" class="on"><i>💬</i><span>Chats</span><b id="total" class="badge" hidden></b></button>
+      <button id="openStatus"><i>⭕</i><span>Status</span></button>
+    </nav>
+  </aside>
+  <section id="chat">
+    <header>
+      <button id="back" class="link" aria-label="Back">&larr;</button>
+      <span id="peerAvatar"></span>
+      <div><strong id="peer">Select a chat</strong><small id="status"></small></div>
+      <button id="verify" class="link" hidden>Verify</button>
+    </header>
+    <div id="msgs"></div>
+    <form id="send" hidden>
+      <div class="pill">
+        <input id="text" placeholder="Message" maxlength="4000" autocomplete="off">
+        <label id="attach" title="Send photo">📷<input id="photo" type="file" accept="image/*" hidden></label>
+      </div>
+      <button type="button" id="cancel" class="link" hidden>Cancel</button>
+      <button type="button" id="mic" class="round" aria-label="Voice note">🎤</button>
+      <button id="sendBtn" class="round" aria-label="Send" hidden>➤</button>
+    </form>
+  </section>
+</main>
+
+<dialog id="statusBox">
+  <header><strong>Add status</strong><button id="closeStatus" class="link">Close</button></header>
+  <form id="statusForm">
+    <input id="statusText" placeholder="What's up?" maxlength="500">
+    <input id="statusPhoto" type="file" accept="image/*">
+    <button id="postBtn">Post</button>
+  </form>
+</dialog>
+<dialog id="viewer">
+  <header><strong id="viewerName"></strong><button id="closeViewer" class="link">Close</button></header>
+  <div id="viewerBody"></div>
+</dialog>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+<script src="media.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+:root{--bg:#fff;--soft:#f4f2f2;--line:#e8e5e5;--text:#121212;--mute:#6b6666;--red:#d3121b;--mine:#ffe1e2;--chat:#faf7f6}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}
+input,button{font:inherit;color:inherit}
+input{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0}
+input:focus{outline:2px solid var(--red)}
+button{background:var(--red);border:0;border-radius:12px;padding:12px 18px;cursor:pointer;color:#fff}
+button:disabled{opacity:.6}
+label{cursor:pointer}
+.link{background:none;padding:6px;color:var(--mute)}
+small{display:block;color:var(--mute);font-size:12px}
+.help{color:var(--mute);font-size:14px}
+#auth,#lock,#recovery{height:100%;display:grid;place-items:center;padding:16px;overflow:auto}
+#authForm,#lockForm,#recForm{width:100%;max-width:340px;display:grid;gap:12px}
+h1 span,h2 span{color:var(--red)}
+#authMsg,#lockMsg{color:var(--red);min-height:1.2em;font-size:14px}
+#recCode{font:18px ui-monospace,monospace;background:var(--soft);border:1px solid var(--red);border-radius:12px;padding:14px;text-align:center;overflow-wrap:anywhere;user-select:all}
+#recForm label{display:flex;gap:8px;align-items:center;font-size:14px}
+#recForm label input{width:auto}
+
+#app{display:grid;grid-template-columns:360px 1fr;height:100dvh}
+aside,#chat{display:flex;flex-direction:column;min-height:0;min-width:0}
+aside{border-right:1px solid var(--line)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:64px;background:var(--bg)}
+aside header h2{flex:1}
+#verify{margin-left:auto}
+#chat header div{min-width:0}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+#search{margin:10px 14px;width:calc(100% - 28px);border-radius:99px;flex:none}
+#list{list-style:none}
+#list li{padding:11px 14px;cursor:pointer;display:flex;gap:12px;align-items:center}
+#list li.active{background:var(--soft)}
+#list li>div{flex:1;min-width:0}
+#list li>div.side{flex:none;display:grid;justify-items:end;gap:4px}
+#list li strong{display:block;overflow:hidden;text-overflow:ellipsis}
+#list li div:not(.side) small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#list li.empty{color:var(--mute);cursor:default}
+.badge{background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}
+.avatar{width:44px;height:44px;flex:none;border-radius:50%;background:#222;color:#fff;display:grid;place-items:center;overflow:hidden;font-weight:700}
+.avatar img{width:100%;height:100%;object-fit:cover}
+
+nav{display:flex;border-top:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;padding:8px;position:relative;border-radius:0;font-size:13px}
+nav i{font-style:normal;font-size:20px;padding:2px 18px;border-radius:99px}
+nav .on{color:var(--text);font-weight:700}
+nav .on i{background:var(--mine)}
+nav .badge{position:absolute;top:4px;left:calc(50% + 12px)}
+
+#statusView h3{padding:14px;font-size:20px}
+#statuses{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;padding:0 14px}
+#statuses>p{grid-column:1/-1}
+.card{position:relative;overflow:hidden;aspect-ratio:9/15;background:#1b1b1b;border-radius:16px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
+.card .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .avatar{position:relative;width:38px;height:38px;border:2px solid var(--red)}
+.card .name{position:relative;font-size:13px;text-shadow:0 1px 4px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .words{position:absolute;inset:55px 8px 32px;overflow:hidden;font-size:14px;overflow-wrap:anywhere}
+.card.add{background:var(--soft);color:var(--text);border:1px solid var(--line);align-items:center}
+.card.add .name{text-shadow:none}
+#statusView>.help{padding:14px}
+
+#chat{background:var(--chat)}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;background:var(--bg);color:var(--mute);font-size:12px;padding:5px 12px;border-radius:10px;box-shadow:0 1px 2px #0001;margin:6px 0}
+.msg{max-width:80%;align-self:flex-start;background:var(--bg);padding:8px 11px;border-radius:4px 16px 16px 16px;box-shadow:0 1px 2px #0002;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:var(--mine);border-radius:16px 4px 16px 16px}
+.msg small{text-align:right;font-size:11px}
+.read{color:var(--red);font-weight:700}
+.media img{display:block;max-width:100%;max-height:320px;border-radius:10px}
+.media audio{display:block;width:230px;max-width:100%}
+#send{display:flex;gap:8px;padding:8px 10px;align-items:center}
+.pill{flex:1;min-width:0;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:0 14px 0 6px}
+.pill input{border:0;background:none;outline:none}
+.pill:focus-within{border-color:var(--red)}
+#attach{font-size:20px}
+#attach.busy{opacity:.4;pointer-events:none}
+#send .round{width:50px;height:50px;flex:none;border-radius:50%;padding:0;background:#121212;font-size:20px}
+#back{display:none}
+
+dialog{margin:auto;width:min(440px,100% - 24px);max-height:90dvh;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:16px}
+dialog::backdrop{background:#000c}
+dialog header{justify-content:space-between}
+#statusForm,#viewerBody{display:grid;gap:10px;padding:14px;justify-items:stretch;overflow-wrap:anywhere}
+
+@media(max-width:700px){
+  #app{grid-template-columns:1fr}
+  #chat{display:none}
+  #app.open aside{display:none}
+  #app.open #chat{display:flex}
+  #back{display:block}
+}
