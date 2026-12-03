@@ -55,6 +55,12 @@ function content(text) {
   const p = parse(text), out = document.createDocumentFragment();
   if (!p) { out.append(rich(text)); return out; }
   if (Number.isInteger(p.re)) out.append(quote(p.re));
+  if (typeof p.st === "string") {
+    const q = el("div", null, "quote"), line = el("span");
+    line.append(rich(p.st));
+    q.append(el("strong", "Reply to status"), line);
+    out.append(q);
+  }
   if (p.t === "text") out.append(rich(p.text));
   else out.append(["image", "voice"].includes(p.t) ? mediaNode(p.file, p.t) : el("span", "Unsupported message"));
   return out;
@@ -167,11 +173,14 @@ $("avatarFile").onchange = async e => {
 function showMe() { $("myAvatar").replaceChildren(avatar(me.id, me.username)); }
 
 // Status: disappears after 24 hours
-async function postStatus(text, photo) {
+const STATUS_COLOURS = ["#075e54", "#5b3f8c", "#a8324a", "#1f5f99", "#8a5a12", "#2f2f33"];
+const STATUS_SECONDS = 5;
+
+async function postStatus(text, photo, bg) {
   const owner = me.id;
   const audience = check(await db.rpc("status_audience"));
   const file = photo ? await upload(`${owner}/status`, await shrink(photo, 1600)) : undefined;
-  const body = MARK + JSON.stringify({ t: "status", text, file });
+  const body = MARK + JSON.stringify({ t: "status", text, file, bg });
   const post = crypto.randomUUID(), rows = [];
   for (const viewer of new Set([owner, ...audience])) {
     try { rows.push({ post_id: post, owner_id: owner, viewer_id: viewer, ...await KC.seal((await chatKey(viewer)).key, body, owner, viewer) }); }
@@ -186,37 +195,67 @@ async function deleteStatus(post, file) {
   check(await db.from("status_shares").delete().eq("post_id", post).eq("owner_id", me.id));
 }
 
-let statusRun = 0;
-function addCard() {
-  const c = el("button", null, "card add");
-  c.append(avatar(me.id, me.username), el("span", "Add status", "name"), icon("plus"));
-  c.onclick = () => $("statusBox").showModal();
-  return c;
+// Which updates you've opened is remembered on this device only
+function seenPosts() {
+  try { return new Set(JSON.parse(localStorage.getItem("kyo-seen:" + me.id)) || []); } catch { return new Set(); }
+}
+function markSeen(post) {
+  try { localStorage.setItem("kyo-seen:" + me.id, JSON.stringify([...seenPosts().add(post)].slice(-200))); } catch {}
 }
 
-function para(text) { const n = el("p"); n.append(rich(text)); return n; }
+function when(date) {
+  const mins = Math.floor((Date.now() - new Date(date)) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} minute${mins > 1 ? "s" : ""} ago`;
+  const day = new Date(date).toDateString() === new Date().toDateString() ? "Today" : "Yesterday";
+  return `${day}, ${new Date(date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
 
-function view(r, p) {
-  const mine = r.owner_id === me.id;
-  $("viewerName").textContent = mine ? "My status" : "@" + r.owner.username;
-  const parts = [];
-  if (p.file) parts.push(mediaNode(p.file, "image"));
-  if (p.text) parts.push(para(p.text));
-  parts.push(el("small", new Date(r.created_at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })));
-  if (mine) {
-    const del = el("button", "Delete", "link");
-    del.onclick = () => deleteStatus(r.post_id, p.file).then(() => { $("viewer").close(); showStatuses(); }).catch(err => alert(err.message));
-    parts.push(del);
+// One ring segment per update: coloured if new, grey once seen
+function ring(id, name, posts) {
+  const box = el("span", null, "ring"), seen = seenPosts(), step = 360 / posts.length, gap = posts.length > 1 ? 8 : 0;
+  if (posts.length) box.style.background = `conic-gradient(${posts.map((p, i) => {
+    const colour = seen.has(p.id) ? "var(--line)" : "var(--red)", from = i * step, to = (i + 1) * step - gap;
+    return `${colour} ${from}deg ${to}deg, transparent ${to}deg ${(i + 1) * step}deg`;
+  }).join(",")})`;
+  box.append(avatar(id, name));
+  return box;
+}
+
+function statusRow(who, title, detail, onclick) {
+  const row = el("button", null, "srow"), info = el("span", null, "info");
+  row.type = "button";
+  info.append(el("strong", title), el("small", detail));
+  row.append(who, info);
+  row.onclick = onclick;
+  return row;
+}
+
+let statusRun = 0, statusGroups = [];
+function drawStatuses() {
+  const seen = seenPosts();
+  const mine = statusGroups.find(g => g.id === me.id), others = statusGroups.filter(g => g !== mine);
+  const posts = mine?.posts || [];
+  const myRing = ring(me.id, me.username, posts);
+  if (!posts.length) { const plus = el("b", null, "plus"); plus.append(icon("plus")); myRing.append(plus); }
+  const out = [statusRow(myRing, "My status",
+    posts.length ? when(posts.at(-1).at) : "Tap to add status update",
+    () => posts.length ? openViewer([mine], 0) : composeStatus())];
+
+  const isNew = g => g.posts.some(p => !seen.has(p.id));
+  for (const [label, list] of [["Recent updates", others.filter(isNew)], ["Viewed updates", others.filter(g => !isNew(g))]]) {
+    if (!list.length) continue;
+    out.push(el("h4", label));
+    list.forEach((g, i) => out.push(statusRow(ring(g.id, g.name, g.posts), "@" + g.name, when(g.posts.at(-1).at), () => openViewer(list, i))));
   }
-  $("viewerBody").replaceChildren(...parts);
-  $("viewer").showModal();
+  $("statuses").replaceChildren(...out);
 }
 
 async function loadStatuses() {
   const run = ++statusRun, id = me.id;
   const rows = check(await db.from("status_shares").select("*, owner:profiles!status_shares_owner_id_fkey(username)")
     .eq("viewer_id", id).order("created_at", { ascending: false }).limit(100));
-  const cards = [];
+  const groups = new Map();
   for (const r of rows) {
     let p = null;
     try { p = parse(await KC.open((await chatKey(r.owner_id)).key, r, r.owner_id, id)); } catch {}
@@ -227,39 +266,222 @@ async function loadStatuses() {
       continue;
     }
     if (p?.t !== "status") continue;
-    const card = el("button", null, "card");
-    if (p.file) fileUrl(p.file).then(url => { const img = el("img", null, "bg"); img.alt = ""; img.src = url; card.prepend(img); }).catch(() => {});
-    else { const words = el("span", null, "words"); words.append(rich(p.text)); card.append(words); }
-    card.append(avatar(r.owner_id, r.owner.username), el("span", r.owner_id === id ? "My status" : "@" + r.owner.username, "name"));
-    card.onclick = () => view(r, p);
-    cards.push(card);
+    if (!groups.has(r.owner_id)) groups.set(r.owner_id, { id: r.owner_id, name: r.owner.username, posts: [] });
+    groups.get(r.owner_id).posts.unshift({ id: r.post_id, at: r.created_at, data: p });
   }
-  if (run === statusRun && me?.id === id) $("statuses").replaceChildren(addCard(), ...cards);
+  if (run !== statusRun || me?.id !== id) return;
+  statusGroups = [...groups.values()];
+  drawStatuses();
 }
 
-const showStatuses = () => loadStatuses().catch(err => { if (me) $("statuses").replaceChildren(addCard(), el("p", err.message, "help")); });
+const showStatuses = () => loadStatuses().catch(err => { if (me) { drawStatuses(); $("statuses").append(el("p", err.message, "help")); } });
+
+// Full-screen viewer: tap right for next, left for back, hold to pause
+let show = null;
+function openViewer(list, g) {
+  const seen = seenPosts(), first = list[g].posts.findIndex(p => !seen.has(p.id));
+  show = { list, g, i: Math.max(0, first) };
+  $("viewer").showModal();
+  playStatus();
+}
+
+function playStatus() {
+  const s = show, group = s.list[s.g], post = group.posts[s.i], p = post.data, mine = group.id === me.id;
+  cancelAnimationFrame(s.frame);
+  s.done = 0; s.last = null; s.ready = !p.file; s.paused = false; s.held = false; s.recorded = false;
+  markSeen(post.id);
+
+  $("viewerBars").replaceChildren(...group.posts.map((_, n) => {
+    const bar = el("span"), fill = el("i");
+    fill.style.width = n < s.i ? "100%" : "0";
+    bar.append(fill);
+    return bar;
+  }));
+  $("viewerAvatar").replaceChildren(avatar(group.id, group.name));
+  $("viewerName").textContent = mine ? "My status" : "@" + group.name;
+  $("viewerTime").textContent = when(post.at);
+  $("deleteStatus").hidden = !mine;
+  $("replyStatus").hidden = mine;
+  $("statusReply").value = "";
+  $("statusReply").blur();
+  $("viewsList").hidden = true;
+  $("viewsBtn").hidden = !mine;
+  $("viewsBtn").setAttribute("aria-expanded", "false");
+  if (mine) loadViews(post.id);
+
+  const body = $("viewerBody");
+  body.replaceChildren();
+  body.style.background = p.file ? "#000" : STATUS_COLOURS[p.bg] || STATUS_COLOURS[0];
+  const words = el("p", null, p.file ? "caption" : "words");
+  if (p.text) words.append(rich(p.text));
+  if (p.file) {
+    const img = el("img"); img.alt = "Status photo";
+    img.onload = () => s.ready = true;
+    body.append(img);
+    fileUrl(p.file).then(url => img.src = url).catch(() => { img.replaceWith(el("span", "Couldn't load photo")); s.ready = true; });
+  }
+  if (p.text) body.append(words);
+
+  const tick = now => {
+    if (show !== s) return;
+    if (s.ready && !s.recorded) { s.recorded = true; if (!mine) recordView(post.id); }
+    if (s.ready && !s.paused && !s.held && s.last) s.done += now - s.last;
+    s.last = now;
+    $("viewerBars").children[s.i].firstChild.style.width = Math.min(100, s.done / (STATUS_SECONDS * 10)) + "%";
+    if (s.done >= STATUS_SECONDS * 1000) return stepStatus(1);
+    s.frame = requestAnimationFrame(tick);
+  };
+  s.frame = requestAnimationFrame(tick);
+}
+
+function stepStatus(by) {
+  if (!show) return;
+  const posts = show.list[show.g].posts;
+  show.i += by;
+  if (show.i >= posts.length) {
+    if (++show.g >= show.list.length) return $("viewer").close();
+    show.i = 0;
+  } else if (show.i < 0) {
+    if (show.g > 0) show.g--;
+    show.i = 0;
+  }
+  playStatus();
+}
+
+// Who viewed: the owner sees this list, nobody else
+function recordView(post) {
+  db.from("status_views").insert({ post_id: post, viewer_id: me.id }).then(() => {}, () => {}); // a repeat view is simply refused
+}
+
+let viewsRun = 0;
+async function loadViews(post) {
+  const run = ++viewsRun;
+  $("viewsBtn").textContent = "👁 …";
+  $("viewsList").replaceChildren();
+  const { data, error } = await db.from("status_views")
+    .select("viewer_id, viewed_at, viewer:profiles!status_views_viewer_id_fkey(username)")
+    .eq("post_id", post).order("viewed_at", { ascending: false });
+  if (run !== viewsRun || !me) return;
+  $("viewsBtn").textContent = error ? "👁 Views unavailable" : `👁 ${data.length}`;
+  const rows = (data || []).map(v => {
+    const li = el("li"), info = el("div");
+    info.append(el("strong", "@" + v.viewer.username), el("small", when(v.viewed_at)));
+    li.append(avatar(v.viewer_id, v.viewer.username), info);
+    return li;
+  });
+  if (!rows.length) rows.push(el("li", error ? "Couldn't load views: " + error.message : "No views yet"));
+  $("viewsList").replaceChildren(...rows);
+}
+$("viewsBtn").onclick = () => {
+  const open = $("viewsList").hidden;
+  $("viewsList").hidden = !open;
+  $("viewsBtn").setAttribute("aria-expanded", String(open));
+  if (show) show.held = open;
+};
+
+// Replies arrive as a normal encrypted chat message that quotes the status
+$("statusReply").onfocus = () => { if (show) show.held = true; };
+$("statusReply").onblur = () => { if (show) show.held = !!$("statusReply").value.trim(); };
+$("replyStatus").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("statusReply").value.replaceAll("\u0001", "").trim();
+  if (!text || !show) return;
+  const group = show.list[show.g], data = group.posts[show.i].data;
+  const words = Array.from(data.text || "").slice(0, 80).join("");
+  const st = data.file ? (words ? "📷 " + words : "📷 Photo") : words;
+  $("statusReplyBtn").disabled = true;
+  try {
+    await deliver(group.id, MARK + JSON.stringify({ t: "text", text, st }));
+    $("statusReply").value = "";
+    $("statusReply").blur();
+    $("statusReply").placeholder = "Reply sent ✓";
+    if (show) show.held = false;
+    setTimeout(() => $("statusReply").placeholder = "Reply", 2000);
+  } catch (err) { alert("Reply not sent: " + err.message); }
+  $("statusReplyBtn").disabled = false;
+};
+
+let pressed = 0, typingReply = false;
+$("viewerBody").onpointerdown = () => {
+  typingReply = document.activeElement === $("statusReply");
+  $("statusReply").blur();
+  pressed = Date.now();
+  if (show) show.paused = true;
+};
+$("viewerBody").onpointercancel = () => { if (show) show.paused = false; };
+$("viewerBody").onpointerup = e => {
+  if (!show) return;
+  show.paused = false;
+  if (typingReply) return; // first tap only closes the keyboard
+  if (!$("viewsList").hidden) return $("viewsBtn").click();
+  if (Date.now() - pressed < 300) stepStatus(e.clientX < innerWidth / 3 ? -1 : 1);
+};
+$("viewerBody").oncontextmenu = e => e.preventDefault();
+$("viewer").onkeydown = e => { if (e.target === $("statusReply")) return; if (e.key === "ArrowRight") stepStatus(1); if (e.key === "ArrowLeft") stepStatus(-1); };
+$("closeViewer").onclick = () => $("viewer").close();
+$("viewer").onclose = () => {
+  if (show) cancelAnimationFrame(show.frame);
+  show = null;
+  $("viewerBody").replaceChildren();
+  if (me) drawStatuses();
+};
+$("deleteStatus").onclick = async () => {
+  const post = show.list[show.g].posts[show.i];
+  show.paused = true;
+  if (!confirm("Delete this status update?")) { if (show) show.paused = false; return; }
+  try { await deleteStatus(post.id, post.data.file); $("viewer").close(); await showStatuses(); }
+  catch (err) { alert(err.message); }
+};
+
+// Composer: coloured text status, or a photo with a caption
+let statusColour = 0, statusPhoto = null, previewUrl = null;
+function composeStatus(photo = null) {
+  statusPhoto = photo;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = photo ? URL.createObjectURL(photo) : null;
+  $("statusText").value = "";
+  $("statusText").placeholder = photo ? "Add a caption…" : "Type a status";
+  $("statusPreview").hidden = !photo;
+  if (photo) $("statusPreview").src = previewUrl; else $("statusPreview").removeAttribute("src");
+  $("statusColour").hidden = !!photo;
+  $("statusBox").classList.toggle("photo", !!photo);
+  $("statusBox").style.background = photo ? "#000" : STATUS_COLOURS[statusColour];
+  $("statusBox").showModal();
+  if (!photo) $("statusText").focus();
+}
+$("textStatus").onclick = () => composeStatus();
+$("statusPhoto").onchange = e => {
+  const photo = e.target.files[0];
+  e.target.value = "";
+  if (photo) composeStatus(photo);
+};
+$("statusColour").onclick = () => {
+  statusColour = (statusColour + 1) % STATUS_COLOURS.length;
+  $("statusBox").style.background = STATUS_COLOURS[statusColour];
+};
+$("closeStatus").onclick = () => $("statusBox").close();
+$("statusForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("statusText").value.trim();
+  if (!text && !statusPhoto) return;
+  $("postBtn").disabled = true;
+  try {
+    await postStatus(text, statusPhoto, statusPhoto ? undefined : statusColour);
+    $("statusBox").close(); await showStatuses();
+  } catch (err) { alert("Status not posted: " + err.message); }
+  $("postBtn").disabled = false;
+};
+
 function tab(name) {
   for (const t of ["chats", "status", "settings"]) {
     $(t + "View").hidden = t !== name;
     $("open" + t[0].toUpperCase() + t.slice(1)).classList.toggle("on", t === name);
   }
-  if (name === "status") { $("statuses").replaceChildren(addCard()); showStatuses(); }
+  if (name === "status") { drawStatuses(); showStatuses(); }
 }
 $("openChats").onclick = () => tab("chats");
 $("openStatus").onclick = () => tab("status");
 $("openSettings").onclick = () => tab("settings");
-$("closeStatus").onclick = () => $("statusBox").close();
-$("closeViewer").onclick = () => $("viewer").close();
-$("viewer").onclose = () => $("viewerBody").replaceChildren();
-$("statusForm").onsubmit = async e => {
-  e.preventDefault();
-  const text = $("statusText").value.trim(), photo = $("statusPhoto").files[0];
-  if (!text && !photo) return;
-  $("postBtn").disabled = true;
-  try { await postStatus(text, photo); $("statusForm").reset(); $("statusBox").close(); await showStatuses(); }
-  catch (err) { alert("Status not posted: " + err.message); }
-  $("postBtn").disabled = false;
-};
 
 function resetMedia() {
   resetSettings();
@@ -267,5 +489,5 @@ function resetMedia() {
   stopRecording(false);
   urls.forEach(u => URL.revokeObjectURL(u));
   urls.clear(); nodes.clear(); avatars.clear();
-  $("statusBox").close(); $("viewer").close(); tab("chats"); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
+  $("statusBox").close(); $("viewer").close(); statusRun++; statusGroups = []; tab("chats"); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("statusPreview").removeAttribute("src"); statusPhoto = null; $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
 }

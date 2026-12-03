@@ -23,6 +23,9 @@ Run `schema-profile.sql` once for display names and "about" (not end-to-end encr
 ## Install as an app (PWA)
 Android/Chrome: Settings tab > Install Kyo Chat, or browser menu > Install app. iPhone: Safari > Share > Add to Home Screen. It needs internet to chat, and there is still no push notification when the app is closed.
 
+## Status views and replies
+Run `schema-status-views.sql` once. The owner of a status can see who viewed it and when; this is not end-to-end encrypted, and the project owner can see it too. Replies are normal encrypted messages that include a short copy of the status text.
+
 ## Test
 Open the site in two browsers, make two accounts, search one username from the other and chat.
 

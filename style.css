@@ -48,15 +48,19 @@ nav .on i{background:var(--mine)}
 nav .badge{position:absolute;top:4px;left:calc(50% + 12px)}
 
 #statusView h3{padding:14px;font-size:20px}
-#statuses{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;padding:0 14px}
-#statuses>p{grid-column:1/-1}
-.card{position:relative;overflow:hidden;aspect-ratio:9/15;background:#1b1b1b;border-radius:16px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
-.card .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.card .avatar{position:relative;width:38px;height:38px;border:2px solid var(--red)}
-.card .name{position:relative;font-size:13px;text-shadow:0 1px 4px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .words{position:absolute;inset:55px 8px 32px;overflow:hidden;font-size:14px;overflow-wrap:anywhere}
-.card.add{background:var(--soft);color:var(--text);border:1px solid var(--line);align-items:center}
-.card.add .name{text-shadow:none}
+#statuses{flex:none}
+#statuses h4{padding:14px 14px 6px;font-size:13px;color:var(--mute)}
+.srow{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;color:var(--text);border-radius:0;text-align:left}
+.srow .info{min-width:0}
+.srow strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring{position:relative;display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:50%}
+.ring .avatar{width:50px;height:50px;border:2px solid var(--bg)}
+.ring .plus{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;border:2px solid var(--bg)}
+.ring .plus .icon{width:12px;height:12px;stroke-width:3}
+.fabs{position:sticky;bottom:12px;margin:auto 14px 0 auto;flex:none;display:grid;justify-items:center;gap:10px}
+.fabs button,.fabs label{display:grid;place-items:center;border-radius:50%;padding:0;box-shadow:0 4px 12px #0004}
+.fabs button{width:44px;height:44px;background:var(--soft);color:var(--text)}
+.fabs label{width:56px;height:56px;background:var(--red);color:#fff}
 #statusView>.help{padding:14px}
 
 #chat{background:var(--chat)}
@@ -80,7 +84,6 @@ nav .badge{position:absolute;top:4px;left:calc(50% + 12px)}
 dialog{margin:auto;width:min(440px,100% - 24px);max-height:90dvh;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:16px}
 dialog::backdrop{background:#000c}
 dialog header{justify-content:space-between}
-#statusForm,#viewerBody{display:grid;gap:10px;padding:14px;justify-items:stretch;overflow-wrap:anywhere}
 
 @media(max-width:700px){
   #app{grid-template-columns:1fr}
@@ -123,7 +126,6 @@ nav i{display:flex}
 .reply{display:flex;align-items:center;gap:3px}
 .reply .icon,.msg small span .icon{width:14px;height:14px}
 .msg small span{display:flex}
-.card.add .icon{position:absolute;top:52%;left:calc(50% - 10px);color:var(--red)}
 .msg{font-size:var(--size)}
 :root[data-shape=square] .msg{border-radius:5px}
 :root[data-wallpaper=dots] #msgs{background-image:radial-gradient(color-mix(in srgb,var(--red) 28%,transparent) 1.5px,transparent 2px);background-size:22px 22px}
@@ -151,3 +153,39 @@ nav i{display:flex}
 @font-face{font-family:"KyoEmoji";src:url("NotoColorEmoji.ttf") format("truetype");font-display:swap;unicode-range:U+200D,U+20E3,U+2139,U+2194-21AA,U+231A-23FA,U+24C2,U+25AA-27BF,U+2934-2935,U+2B05-2B55,U+3030,U+303D,U+3297,U+3299,U+FE0F,U+1F000-1FAFF,U+E0020-E007F}
 :root[data-emoji=font] body{font-family:"KyoEmoji",system-ui,sans-serif}
 :root[data-emoji=font] #picker button{font-family:"KyoEmoji",sans-serif}
+
+/* Full-screen status viewer and composer */
+dialog.full{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden}
+dialog.full[open]{display:flex;flex-direction:column}
+dialog.full button{background:none;color:#fff;padding:8px}
+dialog.full .bar{display:flex;align-items:center;gap:10px;padding:8px 10px}
+dialog.full .bar>div{flex:1;min-width:0}
+dialog.full small{color:#ddd}
+#viewer{background:#000}
+#viewer .avatar{width:40px;height:40px}
+#viewerBars{display:flex;gap:4px;padding:8px 8px 0}
+#viewerBars span{flex:1;height:3px;border-radius:3px;background:#fff5;overflow:hidden}
+#viewerBars i{display:block;height:100%;background:#fff}
+#viewerBody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#viewerBody img{flex:1;min-height:0;width:100%;object-fit:contain;pointer-events:none}
+#viewerBody p{width:100%;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+#viewerBody .words{max-width:640px;padding:20px;font-size:26px}
+#viewerBody .caption{padding:12px 16px 20px;font-size:16px}
+#statusBox .bar{justify-content:space-between}
+#statusForm{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#statusText{width:100%;max-width:640px;background:none;border:0;outline:0;resize:none;color:#fff;font:26px system-ui,sans-serif;text-align:center}
+#statusText::placeholder{color:#fff9}
+#statusBox.photo #statusText{font-size:16px;background:#ffffff1f;border-radius:20px;padding:10px 14px}
+#statusPreview{flex:1;min-height:0;width:100%;object-fit:contain}
+#statusForm #postBtn{align-self:flex-end;flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--red);padding:0}
+:root[data-emoji=font] #statusText{font-family:"KyoEmoji",system-ui,sans-serif}
+#statusText{margin-top:auto}
+#statusForm #postBtn{margin-top:auto}
+
+#replyStatus{display:flex;align-items:center;gap:8px;padding:8px 10px}
+#replyStatus input{flex:1;background:#222;border-color:#333;border-radius:99px;color:#fff}
+dialog.full #statusReplyBtn{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--red);padding:0}
+dialog.full #viewsBtn{align-self:center;margin:6px;padding:8px 18px}
+#viewsList{list-style:none;max-height:40dvh;overflow-y:auto;background:var(--bg);color:var(--text);border-radius:16px 16px 0 0;flex:none}
+#viewsList li{display:flex;align-items:center;gap:12px;padding:10px 14px}
+#viewsList small{color:var(--mute)}
