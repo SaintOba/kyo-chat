@@ -1,4 +1,4 @@
-// Kyo emojis, replies and the typing indicator
+// Emojis, replies and the typing indicator
 const EMOJIS = ["smile", "laugh", "love", "cool", "cry", "angry", "shock", "wink", "sleep", "think", "fire", "heart"];
 
 // Turns codes like :k_laugh: into Kyo emoji pictures
@@ -14,20 +14,83 @@ function rich(text) {
   return out;
 }
 
-EMOJIS.forEach(name => {
-  const b = el("button"), img = el("img");
-  b.type = "button"; b.title = name;
-  img.src = `emoji/${name}.svg`; img.alt = name;
-  b.append(img);
-  b.onclick = () => {
-    const t = $("text"), code = `:k_${name}:`;
-    if (t.disabled || t.value.length + code.length > t.maxLength) return;
-    t.setRangeText(code, t.selectionStart, t.selectionEnd, "end");
-    t.focus(); composer(); sendTyping();
-  };
-  $("picker").append(b);
+// Emoji picker: standard emojis, drawn by the phone or computer's own emoji font
+const GROUPS = [
+  ["😀", "Smileys", "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👻 👽 🤖 🙈 🙉 🙊"],
+  ["👋", "People", "👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 👂 👃 🧠 👀 👁️ 👅 👄 👶 🧒 👦 👧 🧑 👨 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🙇 🤦 🤷 👮 👷 🤴 👸 👰 🤵 🤰 👼 🎅 💃 🕺 🚶 🏃 👫 👭 👬 💏 💑 👪"],
+  ["❤️", "Hearts", "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💋 💌 💐 🌹 💯 💢 💥 💫 💦 💨 💬 💭 💤 ✨ ⭐ 🌟 🔥 🎉 🎊 ✅ ❌ ❓ ❗ ‼️ ⚠️"],
+  ["🐶", "Animals and nature", "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🐢 🐍 🦎 🐙 🦐 🦀 🐠 🐟 🐬 🐳 🦈 🐊 🐅 🦓 🦍 🐘 🐪 🦒 🐐 🐑 🐓 🌵 🌲 🌴 🌱 🍀 🍁 🌸 🌺 🌻 🌞 🌙 🌍 ⚡ 🌈 ☀️ ☁️ 🌧️ ❄️ 🌊"],
+  ["🍔", "Food and drink", "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🍆 🥔 🥕 🌽 🌶️ 🥒 🥬 🧅 🍄 🥜 🍞 🥐 🧀 🍳 🥞 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🌮 🌯 🥗 🍝 🍜 🍲 🍛 🍣 🍤 🍚 🍦 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🍯 🥛 ☕ 🍵 🥤 🍺 🍻 🥂 🍷 🍹"],
+  ["⚽", "Activities", "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🏸 🥅 ⛳ 🥊 🥋 🎽 🛹 ⛸️ 🏆 🥇 🥈 🥉 🏅 🎖️ 🎫 🎪 🎭 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🎷 🎺 🎸 🎻 🎲 ♟️ 🎯 🎳 🎮 🎰 🧩 🏋️ 🤸 ⛹️ 🏊 🚴 🧘"],
+  ["🚗", "Travel and places", "🚗 🚕 🚙 🚌 🏎️ 🚓 🚑 🚒 🚚 🚜 🛵 🏍️ 🛺 🚲 🛴 🚨 🚆 🚇 ✈️ 🛫 🛬 🚀 🛸 🚁 ⛵ 🚤 🛳️ ⚓ ⛽ 🚧 🚦 🗺️ 🗽 🗼 🏰 🎡 🎢 ⛲ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏕️ 🏠 🏡 🏢 🏥 🏦 🏨 🏪 🏫 ⛪ 🕌 🌅 🌄 🌃 🌉"],
+  ["💡", "Objects", "⌚ 📱 💻 ⌨️ 🖥️ 🖨️ 📷 📸 📹 🎥 📞 ☎️ 📺 📻 ⏰ ⏳ 🔋 🔌 💡 🔦 🕯️ 💸 💵 💰 💳 💎 🔧 🔨 🛠️ 🔩 ⚙️ 🔫 💣 🔪 🛡️ 🚬 💊 💉 🩺 🚪 🛏️ 🛋️ 🚽 🚿 🛁 🔑 🎁 🎈 🎀 📦 ✉️ 📧 📝 📚 📖 🔖 📎 ✂️ 📌 📍 🔒 🔓 🔔 🔍 👑 👒 🎓 👓 🕶️ 👔 👕 👖 👗 👟 👠 👜 🎒 💄 💍"]
+];
+
+function recent() {
+  try { return JSON.parse(localStorage.getItem("recentEmoji")) || []; } catch { return []; }
+}
+function remember(emoji) {
+  try { localStorage.setItem("recentEmoji", JSON.stringify([emoji, ...recent().filter(e => e !== emoji)].slice(0, 32))); } catch {}
+}
+
+const emojiTabs = el("div", null, "tabs"), emojiGrid = el("div", null, "grid");
+
+function showGroup(i) {
+  const list = i < 0 ? recent() : GROUPS[i][2].split(" ");
+  emojiGrid.replaceChildren(...list.map(emoji => {
+    const b = el("button", emoji);
+    b.type = "button";
+    b.onclick = () => addEmoji(emoji);
+    return b;
+  }));
+  if (!list.length) emojiGrid.append(el("small", "Emojis you use will show here"));
+  emojiGrid.scrollTop = 0;
+  [...emojiTabs.children].forEach((t, n) => t.classList.toggle("on", n === i + 1));
+}
+
+// The message box isn't focused here, so the phone keyboard doesn't jump up over the picker
+function addEmoji(emoji) {
+  const t = $("text");
+  const length = t.value.length - (t.selectionEnd - t.selectionStart) + emoji.length;
+  if (t.disabled || length > t.maxLength) return;
+  t.setRangeText(emoji, t.selectionStart, t.selectionEnd, "end");
+  remember(emoji); composer(); sendTyping();
+}
+
+// Deletes one whole emoji or letter before the cursor
+function erase() {
+  const t = $("text"), end = t.selectionEnd;
+  let start = t.selectionStart;
+  if (t.disabled || !end) return;
+  if (start === end) {
+    const before = t.value.slice(0, end);
+    const parts = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(before)].map(p => p.segment) : Array.from(before);
+    start = end - parts.pop().length;
+  }
+  t.setRangeText("", start, end, "end");
+  composer(); sendTyping();
+}
+
+[["🕘", "Recent"], ...GROUPS].forEach(([icon, name], n) => {
+  const b = el("button", icon);
+  b.type = "button"; b.title = name; b.setAttribute("aria-label", name);
+  b.onclick = () => showGroup(n - 1);
+  emojiTabs.append(b);
 });
-$("emojiBtn").onclick = () => $("picker").hidden = !$("picker").hidden;
+const eraseBtn = el("button", "⌫", "erase");
+eraseBtn.type = "button"; eraseBtn.setAttribute("aria-label", "Delete");
+eraseBtn.onclick = erase;
+emojiTabs.append(eraseBtn);
+$("picker").append(emojiGrid, emojiTabs);
+
+$("emojiBtn").onclick = () => {
+  const open = $("picker").hidden;
+  $("picker").hidden = !open;
+  if (!open) return $("text").focus();
+  $("text").blur();
+  showGroup(recent().length ? -1 : 0);
+};
+$("text").addEventListener("focus", () => $("picker").hidden = true);
 
 // Replies point at the original message, so a quote can't be faked
 let replyTo = null;
