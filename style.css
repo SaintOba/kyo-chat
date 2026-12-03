@@ -146,3 +146,8 @@ nav i{display:flex}
 .profile .avatar{width:96px;height:96px;font-size:34px}
 #toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(380px,100% - 24px);display:flex;gap:10px;align-items:center;text-align:left;background:#121212;color:#fff;box-shadow:0 8px 24px #0005;z-index:5}
 #toast span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Emoji font for devices without colour emojis. The range leaves out digits and ordinary text. */
+@font-face{font-family:"KyoEmoji";src:url("NotoColorEmoji.ttf") format("truetype");font-display:swap;unicode-range:U+200D,U+20E3,U+2139,U+2194-21AA,U+231A-23FA,U+24C2,U+25AA-27BF,U+2934-2935,U+2B05-2B55,U+3030,U+303D,U+3297,U+3299,U+FE0F,U+1F000-1FAFF,U+E0020-E007F}
+:root[data-emoji=font] body{font-family:"KyoEmoji",system-ui,sans-serif}
+:root[data-emoji=font] #picker button{font-family:"KyoEmoji",sans-serif}

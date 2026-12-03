@@ -26,6 +26,21 @@ const GROUPS = [
   ["💡", "Objects", "⌚ 📱 💻 ⌨️ 🖥️ 🖨️ 📷 📸 📹 🎥 📞 ☎️ 📺 📻 ⏰ ⏳ 🔋 🔌 💡 🔦 🕯️ 💸 💵 💰 💳 💎 🔧 🔨 🛠️ 🔩 ⚙️ 🔫 💣 🔪 🛡️ 🚬 💊 💉 🩺 🚪 🛏️ 🛋️ 🚽 🚿 🛁 🔑 🎁 🎈 🎀 📦 ✉️ 📧 📝 📚 📖 🔖 📎 ✂️ 📌 📍 🔒 🔓 🔔 🔍 👑 👒 🎓 👓 🕶️ 👔 👕 👖 👗 👟 👠 👜 🎒 💄 💍"]
 ];
 
+// Older computers (like Windows 7) draw emojis as outlines or empty boxes. Only they download our font.
+function hasColourEmoji() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 24;
+  const g = c.getContext("2d");
+  g.font = "18px sans-serif"; g.textBaseline = "top";
+  g.fillText("\u{1F972}", 0, 0);
+  const d = g.getImageData(0, 0, 24, 24).data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) return true;
+  }
+  return false;
+}
+if (!hasColourEmoji()) document.documentElement.dataset.emoji = "font";
+
 function recent() {
   try { return JSON.parse(localStorage.getItem("recentEmoji")) || []; } catch { return []; }
 }
