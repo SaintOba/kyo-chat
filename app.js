@@ -166,10 +166,12 @@ function enter() {
   }).subscribe(s => { if (s === "SUBSCRIBED") presence.track({}); });
 
   channels = [inbox, presence];
+  window.listenCalls?.();
   loadList();
 }
 
 function stop() {
+  window.stopCalls?.();
   resetMedia();
   channels.forEach(c => db.removeChannel(c));
   channels = []; me = peer = keys = null; msgs.clear(); online.clear(); chatKeys.clear();

@@ -115,6 +115,8 @@
       <button id="back" class="link" aria-label="Back" data-icon="arrow-left"></button>
       <span id="peerAvatar"></span>
       <div id="peerInfo" title="View profile"><strong id="peer">Select a chat</strong><small id="status"></small></div>
+      <button type="button" id="voiceCall" class="link callBtn" data-icon="phone" aria-label="Voice call" title="Voice call"></button>
+      <button type="button" id="videoCall" class="link callBtn" data-icon="video" aria-label="Video call" title="Video call"></button>
       <button id="verify" class="link" data-icon="shield-check" aria-label="Verify safety number" title="Verify safety number" hidden></button>
     </header>
     <div id="msgs"></div>
@@ -168,6 +170,17 @@
   <header><strong>Profile</strong><button id="closeProfile" class="link">Close</button></header>
   <div class="profile"><span id="pAvatar"></span><h2 id="pName"></h2><small id="pUser"></small><p id="pAbout"></p></div>
 </dialog>
+<dialog id="callBox" class="full">
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay playsinline muted></video>
+  <div class="who"><strong id="callName"></strong><span id="callState" role="status"></span></div>
+  <div class="controls">
+    <button type="button" id="muteBtn">Mute</button>
+    <button type="button" id="cameraBtn">Camera off</button>
+    <button type="button" id="acceptBtn">Accept</button>
+    <button type="button" id="hangBtn">End</button>
+  </div>
+</dialog>
 <button id="toast" hidden></button>
 
 <script src="supabase.js"></script>
@@ -179,5 +192,6 @@
 <script src="extras.js"></script>
 <script src="push.js"></script>
 <script src="settings.js"></script>
+<script src="calls.js"></script>
 </body>
 </html>
