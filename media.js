@@ -482,6 +482,7 @@ function tab(name) {
   if (name === "calls") window.showCalls?.();
 }
 $("openChats").onclick = () => tab("chats");
+$("openCalls").onclick = () => tab("calls");
 $("openStatus").onclick = () => tab("status");
 $("openSettings").onclick = () => tab("settings");
 
