@@ -20,6 +20,7 @@ function setPref(name, value) {
   catch { if (name === "photo") return alert("That photo couldn't be saved on this device"); }
   prefs = next;
   applyPrefs(); showPrefs();
+  if (name === "notify") syncPush();
 }
 function showPrefs() {
   document.querySelectorAll("[data-pref]").forEach(n => {
@@ -51,6 +52,7 @@ $("resetLook").onclick = () => ["theme", "accent", "wallpaper", "photo", "size",
 async function loadSettings() {
   try { prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(prefKey())) }; } catch { prefs = { ...DEFAULTS }; }
   applyPrefs(); showPrefs();
+  syncPush();
   const id = me.id;
   const { data, error } = await db.from("profiles").select("display_name, about").eq("id", id).single();
   if (me?.id !== id) return;
@@ -85,7 +87,7 @@ $("peerInfo").onclick = async () => {
 };
 $("closeProfile").onclick = () => $("profileBox").close();
 
-// Notifications while the app is open or in a background tab
+// In-app alerts while the app is open or in a background tab (see push.js for closed-app alerts)
 const notified = new Set();
 let audio;
 function beep() {
@@ -109,6 +111,7 @@ async function notify(m) {
   if (prefs.sound) beep();
   toast("@" + data.username + ": " + text, { id: m.sender_id, username: data.username });
   if (!prefs.notify || !document.hidden || window.Notification?.permission !== "granted") return;
+  if (pushOn && !prefs.preview) return; // the push alert already covers it
   const options = { icon: "icons/icon-192.png", body: text, tag: m.sender_id, data: { id: m.sender_id, username: data.username } };
   const reg = await swReady && await navigator.serviceWorker.ready;
   if (reg) reg.showNotification("@" + data.username, options);
@@ -126,6 +129,7 @@ function toast(text, who) {
 navigator.serviceWorker?.addEventListener("message", e => { if (me && keys && e.data?.open) openChat(e.data.open); });
 
 function resetSettings() {
+  stopPush();
   prefs = { ...DEFAULTS }; applyPrefs(); notified.clear();
   $("profileForm").reset(); $("toast").hidden = true; $("profileBox").close();
   document.title = "Kyo Chat";

@@ -18,10 +18,10 @@ Messages are encrypted in the browser (ECDH P-256, HKDF, AES-256-GCM). The priva
 Chat photos, voice notes and status content are encrypted in the browser before upload. Profile pictures are NOT end-to-end encrypted. File sizes, timing and who shared a status with whom are visible to the project owner. Status goes to people you have sent a message to, and hides after 24 hours; its files are deleted when the owner next opens Status. Voice notes are limited to 2 minutes.
 
 ## Profiles, notifications and appearance
-Run `schema-profile.sql` once for display names and "about" (not end-to-end encrypted). Notifications work only while the app is open or in a background tab; there is no push when it is closed. Appearance choices are saved per device. Icons are from Lucide (see LUCIDE-LICENSE).
+Run `schema-profile.sql` once for display names and "about" (not end-to-end encrypted). For notifications when the app is closed, run `schema-push.sql` and deploy the `send-push` Edge Function. Appearance choices are saved per device. Icons are from Lucide (see LUCIDE-LICENSE).
 
 ## Install as an app (PWA)
-Android/Chrome: Settings tab > Install Kyo Chat, or browser menu > Install app. iPhone: Safari > Share > Add to Home Screen. It needs internet to chat, and there is still no push notification when the app is closed.
+Android/Chrome: Settings tab > Install Kyo Chat, or browser menu > Install app. iPhone: Safari > Share > Add to Home Screen. It needs internet to chat, and closed-app notifications need the push setup.
 
 ## Status views and replies
 Run `schema-status-views.sql` once. The owner of a status can see who viewed it and when; this is not end-to-end encrypted, and the project owner can see it too. Replies are normal encrypted messages that include a short copy of the status text.
