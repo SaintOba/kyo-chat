@@ -12,7 +12,7 @@ function parse(text) {
 }
 function preview(text) {
   const p = parse(text);
-  return !p ? text : p.t === "text" ? String(p.text) : p.t === "image" ? "Photo" : p.t === "voice" ? "Voice note" : "Unsupported message";
+  return !p ? text : p.t === "text" ? String(p.text) : p.t === "image" ? "Photo" : p.t === "voice" ? "Voice note" : p.t === "deleted" ? "This message was deleted" : "Unsupported message";
 }
 
 // Each file gets its own random key, which travels inside the encrypted message
@@ -54,6 +54,7 @@ function mediaNode(f, kind) {
 function content(text) {
   const p = parse(text), out = document.createDocumentFragment();
   if (!p) { out.append(rich(text)); return out; }
+  if (p.t === "deleted") { out.append(el("em", "🚫 This message was deleted", "gone")); return out; }
   if (Number.isInteger(p.re)) out.append(quote(p.re));
   if (typeof p.st === "string") {
     const q = el("div", null, "quote"), line = el("span");

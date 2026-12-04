@@ -243,7 +243,9 @@ async function showCalls() {
     const rows = check(await db.from("messages").select("*")
       .or(`sender_id.eq.${mine},recipient_id.eq.${mine}`).order("id", { ascending: false }).limit(300));
     const found = [];
+    const hidden = await hiddenIds(rows.map(m => m.id));
     for (const m of rows) {
+      if (hiddenNow.has(m.id) || hidden.has(m.id)) continue;
       const out = m.sender_id === mine, other = out ? m.recipient_id : m.sender_id;
       const p = parse(await reveal(m, other));
       if (run !== callRun || me?.id !== mine) return;

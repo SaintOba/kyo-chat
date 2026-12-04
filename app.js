@@ -157,6 +157,7 @@ function enter() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me.id}` }, p => { notify(p.new); incoming(p.new); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `sender_id=eq.${me.id}` }, p => incoming(p.new))
     .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `sender_id=eq.${me.id}` }, p => incoming(p.new))
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `recipient_id=eq.${me.id}` }, p => incoming(p.new))
     .subscribe(s => { if (s === "SUBSCRIBED") { loadList(); if (peer) loadThread(); } });
 
   const presence = db.channel("online", { config: { presence: { key: me.id } } });
@@ -172,6 +173,7 @@ function enter() {
 
 function stop() {
   window.stopCalls?.();
+  $("deleteBox").close();
   resetMedia();
   channels.forEach(c => db.removeChannel(c));
   channels = []; me = peer = keys = null; msgs.clear(); online.clear(); chatKeys.clear();
@@ -209,6 +211,7 @@ async function chatKey(id) {
 }
 
 async function reveal(m, other) {
+  if (m.ciphertext === "deleted-for-everyone") return MARK + JSON.stringify({ t: "deleted" });
   try {
     const { key } = await chatKey(other);
     return await KC.open(key, m, m.sender_id, m.sender_id === me.id ? other : me.id);
@@ -284,7 +287,9 @@ async function loadThread() {
   if (error) return alert(error.message);
   await Promise.all(data.map(async m => m.text = await reveal(m, id)));
   if (peer?.id !== id) return;
-  data.forEach(m => msgs.set(m.id, m));
+  const hidden = await hiddenIds(data.map(m => m.id));
+  if (peer?.id !== id) return;
+  data.forEach(m => hidden.has(m.id) ? msgs.delete(m.id) : msgs.set(m.id, m));
   render(); await markRead();
 }
 
@@ -292,7 +297,7 @@ async function incoming(m) {
   if (!me || !keys) return;
   const other = m.sender_id === me.id ? m.recipient_id : m.sender_id;
   if (peer?.id === other && m.sender_id === other && !m.read_at) clearTyping();
-  if (peer?.id === other) {
+  if (peer?.id === other && !hiddenNow.has(m.id)) {
     const text = await reveal(m, other);
     if (peer?.id !== other) return;
     // keep a read receipt that arrived while decrypting
@@ -334,9 +339,17 @@ function render() {
     const reply = el("button", "Reply", "reply");
     reply.prepend(icon("reply"));
     reply.type = "button"; reply.onclick = () => setReply(m);
-    meta.prepend(reply);
+    const gone = parse(m.text)?.t === "deleted";
+    const del = el("button", null, "reply del");
+    del.type = "button"; del.setAttribute("aria-label", "Delete message"); del.title = "Delete";
+    del.append(icon("trash"));
+    del.onclick = () => askDelete(m);
+    if (gone) del.style.marginRight = "auto";
+    meta.prepend(...(gone ? [del] : [reply, del]));
     d.append(content(m.text), meta);
-    d.ondblclick = () => setReply(m);
+    if (!gone) d.ondblclick = () => setReply(m);
+    // long-press on Android, right-click on a computer
+    d.oncontextmenu = e => { e.preventDefault(); askDelete(m); };
     return d;
   }).flatMap((node, i, all) => {
     const sorted = [...msgs.values()].sort((a, b) => a.id - b.id);
@@ -371,3 +384,45 @@ $("send").onsubmit = async e => {
   try { await deliver(to, re === null ? body : "\u0001" + JSON.stringify({ t: "text", text: body, re })); }
   catch (err) { if (peer?.id === to) { $("text").value = body; composer(); setReply(original); } alert("Not sent: " + err.message); }
 };
+
+// ---- Deleting messages ----
+const hiddenNow = new Set();
+let deleting = null;
+
+// Which of these messages has this account deleted "for me"?
+async function hiddenIds(ids) {
+  if (!ids.length) return new Set();
+  const { data } = await db.from("hidden_messages").select("message_id").in("message_id", ids);
+  return new Set((data || []).map(r => r.message_id));
+}
+
+function askDelete(m) {
+  deleting = m;
+  $("deleteEveryone").hidden = m.sender_id !== me.id || parse(m.text)?.t === "deleted";
+  if (!$("deleteBox").open) $("deleteBox").showModal();
+}
+
+async function removeMessage(everyone) {
+  const m = deleting;
+  $("deleteBox").close();
+  if (!m || !me) return;
+  const { error } = everyone
+    ? await db.rpc("delete_for_everyone", { msg_id: m.id })
+    : await db.from("hidden_messages").insert({ message_id: m.id });
+  if (error && !(!everyone && error.code === "23505")) return alert("Couldn't delete: " + error.message);
+  if (everyone) {
+    const file = parse(m.text)?.file; // also remove the photo or voice note from storage
+    if (file) db.storage.from("media").remove([file.path]).then(() => {}, () => {});
+    if (msgs.has(m.id)) msgs.set(m.id, { ...msgs.get(m.id), text: MARK + JSON.stringify({ t: "deleted" }) });
+  } else {
+    hiddenNow.add(m.id);
+    msgs.delete(m.id);
+  }
+  if (replyTo === m.id) setReply(null);
+  if (peer) render();
+  loadList();
+}
+$("deleteEveryone").onclick = () => removeMessage(true);
+$("deleteMe").onclick = () => removeMessage(false);
+$("deleteCancel").onclick = () => $("deleteBox").close();
+$("deleteBox").onclose = () => deleting = null;

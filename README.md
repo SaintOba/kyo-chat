@@ -29,6 +29,9 @@ Run `schema-status-views.sql` once. The owner of a status can see who viewed it 
 ## Calls
 One-to-one voice and video calls (`calls.js`). The person called needs the app open; if it's closed they get the normal message alert and can open it while it's still ringing. Calls connect directly, so each side can learn the other's IP address. Some networks need a TURN server (see the top of `calls.js`).
 
+## Deleting messages
+Run `schema-delete.sql` once. "Delete for everyone" is sender-only and wipes the stored content; it can't remove copies someone already saved, screenshots, or alerts already shown.
+
 ## Test
 Open the site in two browsers, make two accounts, search one username from the other and chat.
 

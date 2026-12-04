@@ -224,3 +224,15 @@ dialog.full #hangBtn{background:#d3121b}
 .crow.missed strong,.crow.missed small,.crow.missed small .icon{color:var(--red)}
 .crow .again{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:50%;background:var(--mine);color:var(--red)}
 .fabs button.main{width:56px;height:56px;background:var(--red);color:#fff}
+
+/* Deleting messages */
+.msg small .del{margin-right:0}
+.msg small .del:first-child,.msg small .reply:first-child{margin-right:0}
+.msg small .del{margin-right:auto}
+.msg small .del .icon{width:14px;height:14px}
+.msg small .reply:not(.del){margin-right:0}
+.gone{color:var(--mute)}
+#deleteBox{width:min(320px,100% - 48px);padding:18px;border-radius:24px}
+#deleteBox[open]{display:grid;justify-items:end;gap:4px}
+#deleteBox p{justify-self:start;margin-bottom:10px;color:var(--mute)}
+#deleteBox button{background:none;color:var(--red);font-weight:600;padding:10px 8px}
