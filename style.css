@@ -207,3 +207,20 @@ dialog.full .controls button{background:#333c;border-radius:99px;padding:16px 22
 dialog.full #acceptBtn{background:#1f9d4c}
 dialog.full #hangBtn{background:#d3121b}
 #callBox.over .controls{visibility:hidden}
+
+/* Calls tab */
+#callsView h3{padding:14px 14px 8px;font-size:20px}
+#callFilter{display:flex;gap:8px;padding:0 14px 4px;flex:none}
+#callFilter button{background:var(--soft);color:var(--text);border-radius:99px;padding:7px 18px;font-size:14px}
+#callFilter .on{background:var(--red);color:#fff}
+#callLog{flex:none}
+#callLog h4{padding:12px 14px 4px;font-size:13px;color:var(--mute)}
+#callLog>.help,#contacts>.help,#callsView>.help{padding:14px}
+.crow{display:flex;align-items:center;gap:12px;padding:8px 14px}
+.crow .info{flex:1;min-width:0;background:none;color:var(--text);padding:0;border-radius:0;text-align:left}
+.crow strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow small{display:flex;align-items:center;gap:4px}
+.crow small .icon{width:14px;height:14px;color:#1f9d4c}
+.crow.missed strong,.crow.missed small,.crow.missed small .icon{color:var(--red)}
+.crow .again{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:50%;background:var(--mine);color:var(--red)}
+.fabs button.main{width:56px;height:56px;background:var(--red);color:#fff}

@@ -18,6 +18,8 @@ function listenCalls() {
 }
 function stopCalls() {
   endCall(!!call);
+  callRun++; callHistory = []; missedOnly = false;
+  $("callLog").replaceChildren(); $("contacts").replaceChildren(); $("newCallBox").close();
   if (callInbox) db.removeChannel(callInbox);
   callInbox = null;
 }
@@ -94,6 +96,7 @@ async function media(c) {
     if (pc.connectionState === "connected") {
       clearTimeout(c.connecting);
       c.since ||= Date.now();
+      markAnswered(c.id);
       clearInterval(c.clock);
       c.clock = setInterval(() => {
         const s = Math.floor((Date.now() - c.since) / 1000);
@@ -119,13 +122,13 @@ const connectLimit = c => c.connecting = setTimeout(() => { if (call === c && !c
 const mediaError = err => ["NotAllowedError", "NotFoundError", "NotReadableError"].includes(err.name)
   ? "Allow microphone and camera access" : "Call failed";
 
-async function startCall(video) {
-  if (!peer || call) return;
+async function startCall(video, who = peer) {
+  if (!who || call) return;
   if (!window.RTCPeerConnection || !navigator.mediaDevices) return alert("Calls aren't supported in this browser.");
   stopRecording(false);
-  const other = peer.id;
+  const other = who.id;
   const c = call = { me: me.id, other, id: crypto.randomUUID(), video, outgoing: true, line: openLine(other) };
-  showCall("@" + peer.username, "Calling…");
+  showCall("@" + who.username, "Calling…");
   try {
     const pc = await media(c);
     await pc.setLocalDescription(await pc.createOffer());
@@ -138,7 +141,8 @@ async function startCall(video) {
     c.repeat = setInterval(() => send().catch(() => {}), 3000);
     c.timeout = setTimeout(() => endCall(true, "No answer"), RING_MS);
     // A normal chat message: it keeps a record and triggers the push alert if their app is closed
-    deliver(other, video ? "📹 Video call" : "📞 Voice call").catch(() => {});
+    const record = { t: "text", text: video ? "📹 Video call" : "📞 Voice call", call: c.id, video };
+    deliver(other, MARK + JSON.stringify(record)).then(refreshCalls).catch(() => {});
   } catch (err) { if (call === c) endCall(false, mediaError(err)); }
 }
 
@@ -172,6 +176,7 @@ function finish(message, goodbye) {
   if (!c) return;
   call = null;
   endedCalls.add(c.id);
+  setTimeout(refreshCalls, 500);
   [c.ring, c.repeat, c.clock].forEach(clearInterval);
   [c.timeout, c.connecting, c.lost].forEach(clearTimeout);
   navigator.vibrate?.(0);
@@ -218,3 +223,108 @@ $("cameraBtn").onclick = e => toggleTrack("video", e.target, "Camera off", "Came
 $("callBox").oncancel = e => e.preventDefault();
 $("callBox").onclose = () => { if (call && !$("callBox").open) endCall(true); };
 window.addEventListener("pagehide", () => endCall(true));
+
+// ---- Calls tab ----
+// History comes from the encrypted call messages. Which calls you answered is remembered on this device.
+let callHistory = [], callRun = 0, missedOnly = false;
+
+function answeredCalls() {
+  try { return new Set(JSON.parse(localStorage.getItem("kyo-answered:" + me.id)) || []); } catch { return new Set(); }
+}
+function markAnswered(id) {
+  try { localStorage.setItem("kyo-answered:" + me.id, JSON.stringify([...answeredCalls().add(id)].slice(-300))); } catch {}
+}
+function refreshCalls() { if (me && !$("callsView").hidden) showCalls(); }
+
+async function showCalls() {
+  const run = ++callRun, mine = me.id;
+  if (!callHistory.length) $("callLog").replaceChildren(el("p", "Loading…", "help"));
+  try {
+    const rows = check(await db.from("messages").select("*")
+      .or(`sender_id.eq.${mine},recipient_id.eq.${mine}`).order("id", { ascending: false }).limit(300));
+    const found = [];
+    for (const m of rows) {
+      const out = m.sender_id === mine, other = out ? m.recipient_id : m.sender_id;
+      const p = parse(await reveal(m, other));
+      if (run !== callRun || me?.id !== mine) return;
+      if (p?.call) found.push({ id: p.call, other, out, video: !!p.video, at: m.created_at });
+    }
+    const ids = [...new Set(found.map(c => c.other))];
+    const people = ids.length ? check(await db.from("profiles").select("id, username").in("id", ids)) : [];
+    if (run !== callRun || me?.id !== mine) return;
+    const names = new Map(people.map(p => [p.id, p.username]));
+    callHistory = found.map(c => ({ ...c, name: names.get(c.other) || "unknown" }));
+    drawCalls();
+  } catch (err) {
+    if (run === callRun && me) $("callLog").replaceChildren(el("p", "Couldn't load calls: " + err.message, "help"));
+  }
+}
+
+function drawCalls() {
+  const answered = answeredCalls(), groups = [];
+  for (const c of callHistory) {
+    const missed = !c.out && !answered.has(c.id) && call?.id !== c.id;
+    if (missedOnly && !missed) continue;
+    const day = dayLabel(c.at), day2 = day === "Today" || day === "Yesterday" ? day : "Earlier";
+    const last = groups.at(-1);
+    // calls in a row with the same person share one line
+    if (last && last.other === c.other && last.missed === missed && last.out === c.out && last.video === c.video && dayLabel(last.at) === day) last.count++;
+    else groups.push({ ...c, missed, section: day2, count: 1 });
+  }
+  const out = [];
+  let section;
+  for (const g of groups) {
+    if (g.section !== section) out.push(el("h4", section = g.section));
+    const row = el("div", null, "crow" + (g.missed ? " missed" : ""));
+    const info = el("button", null, "info"), detail = el("small");
+    const kind = g.missed ? "Missed" : g.out ? "Outgoing" : "Incoming";
+    detail.append(icon(g.out ? "arrow-up-right" : "arrow-down-left"),
+      `${kind} · ${g.section === "Earlier" ? dayLabel(g.at) + ", " : ""}${clock(g.at)}`);
+    info.type = "button";
+    info.append(el("strong", "@" + g.name + (g.count > 1 ? ` (${g.count})` : "")), detail);
+    info.onclick = () => { tab("chats"); openChat({ id: g.other, username: g.name }); };
+    const again = el("button", null, "again");
+    again.type = "button";
+    again.setAttribute("aria-label", `${g.video ? "Video" : "Voice"} call @${g.name}`);
+    again.append(icon(g.video ? "video" : "phone"));
+    again.onclick = () => startCall(g.video, { id: g.other, username: g.name });
+    row.append(avatar(g.other, g.name), info, again);
+    out.push(row);
+  }
+  if (!out.length) out.push(el("p", missedOnly ? "No missed calls" : "No calls yet. Tap the red button to start one.", "help"));
+  $("callLog").replaceChildren(...out);
+}
+
+for (const [id, only] of [["allCalls", false], ["missedCalls", true]]) {
+  $(id).onclick = () => {
+    missedOnly = only;
+    $("allCalls").classList.toggle("on", !only);
+    $("missedCalls").classList.toggle("on", only);
+    drawCalls();
+  };
+}
+
+// Pick someone you've chatted with, then voice or video
+$("newCall").onclick = async () => {
+  $("contacts").replaceChildren(el("p", "Loading…", "help"));
+  $("newCallBox").showModal();
+  const { data, error } = await db.rpc("chat_list");
+  if (!me) return;
+  const rows = (data || []).map(r => {
+    const row = el("div", null, "crow"), info = el("span", null, "info");
+    info.append(el("strong", "@" + r.username));
+    row.append(avatar(r.user_id, r.username), info);
+    for (const video of [false, true]) {
+      const b = el("button", null, "again");
+      b.type = "button";
+      b.setAttribute("aria-label", `${video ? "Video" : "Voice"} call @${r.username}`);
+      b.append(icon(video ? "video" : "phone"));
+      b.onclick = () => { $("newCallBox").close(); startCall(video, { id: r.user_id, username: r.username }); };
+      row.append(b);
+    }
+    return row;
+  });
+  if (!rows.length) rows.push(el("p", error ? error.message : "Start a chat first, then you can call that person.", "help"));
+  $("contacts").replaceChildren(...rows);
+};
+$("closeNewCall").onclick = () => $("newCallBox").close();

@@ -59,6 +59,13 @@
       <input id="search" type="search" placeholder="Search username">
       <ul id="list"></ul>
     </div>
+    <div id="callsView" class="view" hidden>
+      <h3>Calls</h3>
+      <div id="callFilter"><button type="button" id="allCalls" class="on">All</button><button type="button" id="missedCalls">Missed</button></div>
+      <div id="callLog"></div>
+      <p class="help">Shows calls from your latest messages.</p>
+      <div class="fabs"><button type="button" id="newCall" class="main" data-icon="phone" aria-label="New call" title="New call"></button></div>
+    </div>
     <div id="statusView" class="view" hidden>
       <h3>Status</h3>
       <div id="statuses"></div>
@@ -106,6 +113,7 @@
     </div>
     <nav>
       <button id="openChats" class="on"><i data-icon="message-circle"></i><span>Chats</span><b id="total" class="badge" hidden></b></button>
+      <button id="openCalls"><i data-icon="phone"></i><span>Calls</span></button>
       <button id="openStatus"><i data-icon="circle-dashed"></i><span>Status</span></button>
       <button id="openSettings"><i data-icon="settings"></i><span>Settings</span></button>
     </nav>
@@ -180,6 +188,10 @@
     <button type="button" id="acceptBtn">Accept</button>
     <button type="button" id="hangBtn">End</button>
   </div>
+</dialog>
+<dialog id="newCallBox">
+  <header><strong>New call</strong><button type="button" id="closeNewCall" class="link">Close</button></header>
+  <div id="contacts"></div>
 </dialog>
 <button id="toast" hidden></button>
 

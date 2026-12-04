@@ -473,11 +473,12 @@ $("statusForm").onsubmit = async e => {
 };
 
 function tab(name) {
-  for (const t of ["chats", "status", "settings"]) {
+  for (const t of ["chats", "calls", "status", "settings"]) {
     $(t + "View").hidden = t !== name;
     $("open" + t[0].toUpperCase() + t.slice(1)).classList.toggle("on", t === name);
   }
   if (name === "status") { drawStatuses(); showStatuses(); }
+  if (name === "calls") window.showCalls?.();
 }
 $("openChats").onclick = () => tab("chats");
 $("openStatus").onclick = () => tab("status");
