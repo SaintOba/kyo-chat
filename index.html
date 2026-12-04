@@ -119,6 +119,14 @@
     </nav>
   </aside>
   <section id="chat">
+    <div id="selectBar" role="toolbar" aria-label="Selected messages" hidden>
+      <button type="button" id="selClose" aria-label="Cancel selection" data-icon="arrow-left"></button>
+      <strong id="selectCount"></strong>
+      <button type="button" id="selReply" aria-label="Reply" title="Reply" data-icon="reply"></button>
+      <button type="button" id="selCopy" aria-label="Copy" title="Copy" data-icon="copy"></button>
+      <button type="button" id="selDelete" aria-label="Delete" title="Delete" data-icon="trash"></button>
+      <button type="button" id="selForward" aria-label="Forward" title="Forward" data-icon="forward"></button>
+    </div>
     <header>
       <button id="back" class="link" aria-label="Back" data-icon="arrow-left"></button>
       <span id="peerAvatar"></span>
@@ -195,11 +203,15 @@
   <div id="contacts"></div>
 </dialog>
 <dialog id="deleteBox">
-  <p>Message options</p>
-  <button type="button" id="copyMessage">Copy</button>
+  <p id="deleteTitle">Delete message?</p>
   <button type="button" id="deleteEveryone">Delete for everyone</button>
   <button type="button" id="deleteMe">Delete for me</button>
   <button type="button" id="deleteCancel">Cancel</button>
+</dialog>
+<dialog id="forwardBox">
+  <header><strong>Forward to</strong><button type="button" id="forwardClose" class="link">Cancel</button></header>
+  <div id="forwardList"></div>
+  <button type="button" id="forwardSend" disabled>Send</button>
 </dialog>
 <dialog id="photoBox" class="full">
   <div class="bar">
@@ -207,6 +219,10 @@
     <a id="photoSave" download="photo.jpg">Save</a>
   </div>
   <div class="stage"><img id="photoFull" alt="Photo, full screen"></div>
+</dialog>
+<dialog id="docBox" class="full">
+  <div class="bar"><button type="button" id="docClose" aria-label="Back" data-icon="arrow-left"></button><strong id="docName"></strong></div>
+  <pre id="docText"></pre>
 </dialog>
 <div id="notice" role="status" hidden></div>
 <button id="toast" hidden></button>
@@ -222,5 +238,6 @@
 <script src="settings.js"></script>
 <script src="calls.js"></script>
 <script src="attachments.js"></script>
+<script src="select.js"></script>
 </body>
 </html>

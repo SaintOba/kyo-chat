@@ -2,11 +2,28 @@
 const EMOJIS = ["smile", "laugh", "love", "cool", "cry", "angry", "shock", "wink", "sleep", "think", "fire", "heart"];
 
 // Turns codes like :k_laugh: into Kyo emoji pictures
+// Web addresses become links. The link always shows the real address it opens.
+function linked(text) {
+  const out = document.createDocumentFragment();
+  text.split(/((?:https?:\/\/|\bwww\.)[^\s<>"]+)/i).forEach((part, i) => {
+    if (!(i % 2)) return out.append(part);
+    const address = part.replace(/[.,!?;:'\u2019)\]}]+$/, "");
+    let url;
+    try { url = new URL(/^www\./i.test(address) ? "https://" + address : address); } catch { return out.append(part); }
+    const a = el("a", address, "link-out");
+    a.href = url.href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    // opening a link shouldn't also reply, or skip the status being viewed
+    for (const type of ["click", "dblclick", "pointerdown", "pointerup"]) a.addEventListener(type, e => e.stopPropagation());
+    out.append(a, part.slice(address.length));
+  });
+  return out;
+}
+
 function rich(text) {
   const out = document.createDocumentFragment();
   String(text).split(/(:k_[a-z]+:)/).forEach(part => {
     const name = /^:k_([a-z]+):$/.exec(part)?.[1];
-    if (!EMOJIS.includes(name)) return out.append(part);
+    if (!EMOJIS.includes(name)) return out.append(linked(part));
     const img = el("img", null, "emo");
     img.src = `emoji/${name}.svg`; img.alt = part;
     out.append(img);

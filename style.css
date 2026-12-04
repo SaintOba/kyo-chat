@@ -264,3 +264,34 @@ dialog.full #hangBtn{background:#d3121b}
 #photoFull{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
 #photoFull.zoom{max-width:250%;max-height:none;width:250%;cursor:zoom-out}
 #notice{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 18px;border-radius:99px;font-size:14px;z-index:20}
+
+/* Links and documents */
+.link-out{color:#1565c0;text-decoration:underline;overflow-wrap:anywhere}
+:root[data-theme=dark] .link-out{color:#8ab4f8}
+#viewerBody .link-out,#viewerBody p a{color:#fff;pointer-events:auto}
+.docOpen{display:block;width:100%;margin-top:6px;padding:8px;border-radius:10px;background:var(--red);color:#fff;text-align:center;text-decoration:none;font-size:14px;font-weight:600}
+#docName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#docText{flex:1;min-height:0;overflow:auto;padding:14px;margin:0;background:#fff;color:#111;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+
+/* Selecting messages */
+#chat{position:relative}
+#selectBar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:4px;min-height:64px;padding:8px 10px;background:var(--soft);border-bottom:1px solid var(--line)}
+#selectBar[hidden]{display:none}
+#selectBar button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:none;color:var(--text)}
+#selectBar button[hidden]{display:none}
+#selectCount{margin-right:auto;padding-left:8px;font-size:20px}
+.msg.selected{position:relative;box-shadow:0 0 0 2px var(--red);filter:brightness(.92)}
+#chat.selecting .msg{cursor:pointer}
+@media (pointer:coarse){.msg{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
+.msg img{-webkit-touch-callout:none}
+.fwd{display:block;font-size:12px;color:var(--mute)}
+#forwardBox{width:min(380px,100% - 32px);padding:0;border-radius:20px;overflow:hidden}
+#forwardBox[open]{display:flex;flex-direction:column;max-height:80dvh}
+#forwardList{overflow-y:auto;flex:1;min-height:0}
+#forwardList .info{padding:0}
+#forwardList input{width:22px;height:22px;flex:none;accent-color:var(--red)}
+#forwardSend{margin:12px;flex:none}
+/* Swipe to reply: the browser keeps up-and-down scrolling, we handle sideways */
+#msgs{overflow-x:hidden}
+.msg{touch-action:pan-y pinch-zoom}
+.msg.will-reply{box-shadow:0 0 0 2px var(--red)}

@@ -174,6 +174,7 @@ function enter() {
 function stop() {
   window.stopCalls?.();
   $("deleteBox").close();
+  window.clearSelection?.(); $("forwardBox").close();
   resetMedia();
   channels.forEach(c => db.removeChannel(c));
   channels = []; me = peer = keys = null; msgs.clear(); online.clear(); chatKeys.clear();
@@ -336,25 +337,9 @@ function render() {
       meta.append(tick);
     }
     d.dataset.id = m.id;
-    const reply = el("button", "Reply", "reply");
-    reply.prepend(icon("reply"));
-    reply.type = "button"; reply.onclick = () => setReply(m);
     const gone = parse(m.text)?.t === "deleted";
-    const del = el("button", null, "reply del");
-    del.type = "button"; del.setAttribute("aria-label", "Delete message"); del.title = "Delete";
-    del.append(icon("trash"));
-    del.onclick = () => askDelete(m);
-    if (gone) del.style.marginRight = "auto";
-    const words = gone ? "" : copyable(m);
-    const copy = el("button", null, "reply copy");
-    copy.type = "button"; copy.setAttribute("aria-label", "Copy message"); copy.title = "Copy";
-    copy.append(icon("copy"));
-    copy.onclick = () => copyText(words);
-    meta.prepend(...(gone ? [del] : words ? [reply, copy, del] : [reply, del]));
     d.append(content(m.text), meta);
-    if (!gone) d.ondblclick = () => setReply(m);
-    // long-press on Android, right-click on a computer
-    d.oncontextmenu = e => { e.preventDefault(); askDelete(m); };
+    if (!gone) d.ondblclick = () => setReply(m); // hold a message for everything else (select.js)
     return d;
   }).flatMap((node, i, all) => {
     const sorted = [...msgs.values()].sort((a, b) => a.id - b.id);
@@ -362,6 +347,7 @@ function render() {
     return !i || dayLabel(sorted[i - 1].created_at) !== label ? [el("div", label, "day"), node] : [node];
   }));
   box.scrollTop = box.scrollHeight;
+  window.paintSelection?.();
 }
 
 function showStatus() {
@@ -369,7 +355,7 @@ function showStatus() {
   $("status").classList.toggle("typing", !!peer && peerTyping);
 }
 
-$("back").onclick = () => { stopRecording(false); resetExtras(); $("text").value = ""; $("verify").hidden = true; $("send").hidden = true; $("peer").textContent = "Select a chat"; $("status").textContent = ""; $("msgs").replaceChildren(); $("app").classList.remove("open"); peer = null; msgs.clear(); loadList(); };
+$("back").onclick = () => { window.clearSelection?.(); stopRecording(false); resetExtras(); $("text").value = ""; $("verify").hidden = true; $("send").hidden = true; $("peer").textContent = "Select a chat"; $("status").textContent = ""; $("msgs").replaceChildren(); $("app").classList.remove("open"); peer = null; msgs.clear(); loadList(); };
 
 // Encrypts and sends one message
 async function deliver(to, body) {
@@ -392,44 +378,9 @@ $("send").onsubmit = async e => {
 
 // ---- Deleting messages ----
 const hiddenNow = new Set();
-let deleting = null;
-
 // Which of these messages has this account deleted "for me"?
 async function hiddenIds(ids) {
   if (!ids.length) return new Set();
   const { data } = await db.from("hidden_messages").select("message_id").in("message_id", ids);
   return new Set((data || []).map(r => r.message_id));
 }
-
-function askDelete(m) {
-  deleting = m;
-  $("copyMessage").hidden = !copyable(m);
-  $("deleteEveryone").hidden = m.sender_id !== me.id || parse(m.text)?.t === "deleted";
-  if (!$("deleteBox").open) $("deleteBox").showModal();
-}
-
-async function removeMessage(everyone) {
-  const m = deleting;
-  $("deleteBox").close();
-  if (!m || !me) return;
-  const { error } = everyone
-    ? await db.rpc("delete_for_everyone", { msg_id: m.id })
-    : await db.from("hidden_messages").insert({ message_id: m.id });
-  if (error && !(!everyone && error.code === "23505")) return alert("Couldn't delete: " + error.message);
-  if (everyone) {
-    const file = parse(m.text)?.file; // also remove the photo or voice note from storage
-    if (file) db.storage.from("media").remove([file.path]).then(() => {}, () => {});
-    if (msgs.has(m.id)) msgs.set(m.id, { ...msgs.get(m.id), text: MARK + JSON.stringify({ t: "deleted" }) });
-  } else {
-    hiddenNow.add(m.id);
-    msgs.delete(m.id);
-  }
-  if (replyTo === m.id) setReply(null);
-  if (peer) render();
-  loadList();
-}
-$("copyMessage").onclick = () => { const m = deleting; $("deleteBox").close(); if (m) copyText(copyable(m)); };
-$("deleteEveryone").onclick = () => removeMessage(true);
-$("deleteMe").onclick = () => removeMessage(false);
-$("deleteCancel").onclick = () => $("deleteBox").close();
-$("deleteBox").onclose = () => deleting = null;

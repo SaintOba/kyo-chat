@@ -2,6 +2,20 @@
 const MAX_FILE = 25 * 1024 * 1024;
 const fileSize = n => !n ? "" : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
 
+// Some pictures (often HEIC "high efficiency" ones) can't be read by the browser
+async function sendPhoto(to, f) {
+  let small;
+  try { small = await shrink(f, 1600); }
+  catch {
+    if (!f.size) throw new Error("The photo is empty. Download it to your phone first, then try again.");
+    if (f.size > MAX_FILE) throw new Error("This browser can't read that photo, and it's over 25 MB.");
+    // sent untouched, so any location saved inside the photo goes with it
+    if (!confirm("This browser can't open that photo. Send it as a file instead? The original may include the location where it was taken.")) return;
+    return sendFile(to, "file", f, { name: Array.from(f.name).slice(-100).join(""), size: f.size });
+  }
+  await sendFile(to, "image", small);
+}
+
 // ---- Sending videos and files ----
 $("anyFile").onchange = async e => {
   const f = e.target.files[0], to = peer?.id;
@@ -12,7 +26,7 @@ $("anyFile").onchange = async e => {
   $("clip").classList.add("busy");
   $("text").placeholder = "Sending…";
   try {
-    if (kind === "image") await sendFile(to, "image", await shrink(f, 1600));
+    if (kind === "image") await sendPhoto(to, f);
     else await sendFile(to, kind, f, { name: Array.from(f.name).slice(-100).join(""), size: f.size });
   } catch (err) { alert("Not sent: " + err.message); }
   $("clip").classList.remove("busy");
@@ -43,14 +57,39 @@ function attachmentCard(p) {
         box.replaceChildren(v);
         v.play().catch(() => {});
       } else {
-        const link = saveLink(url, name, name);
-        box.replaceChildren(link);
-        link.click();
+        showDocument(box, url, name, p.file);
       }
     } catch { card.disabled = false; detail.textContent = "Couldn't download. Tap to retry"; }
   };
   return box;
 }
+// PDFs and text files can be opened; other documents are saved, then opened with an app on the device
+function showDocument(box, url, name, file) {
+  const pdf = /\.pdf$/i.test(name), text = /\.(txt|csv|md|log|json)$/i.test(name) && blobs.get(url).size <= 1048576;
+  const save = saveLink(url, name, name);
+  if (!pdf && !text) {
+    box.replaceChildren(save);
+    return save.click();
+  }
+  const open = el(pdf ? "a" : "button", "Open", "docOpen");
+  if (pdf) {
+    // shown by the browser's own PDF reader, whatever the file claims to be
+    const view = URL.createObjectURL(new Blob([blobs.get(url)], { type: "application/pdf" }));
+    urls.set(file.path + ":pdf", view);
+    open.href = view; open.target = "_blank"; open.rel = "noopener";
+  } else {
+    open.type = "button";
+    open.onclick = async () => {
+      $("docName").textContent = name;
+      $("docText").textContent = await blobs.get(url).text(); // plain text only, never run as a page
+      $("docBox").showModal();
+    };
+  }
+  box.replaceChildren(save, open);
+}
+$("docClose").onclick = () => $("docBox").close();
+$("docBox").onclose = () => $("docText").textContent = "";
+
 // Always saved to the device, never opened inside the app
 function saveLink(url, name, label) {
   const a = el("a", null, "filecard"), info = el("span");

@@ -61,6 +61,7 @@ function content(text) {
   const p = parse(text), out = document.createDocumentFragment();
   if (!p) { out.append(rich(text)); return out; }
   if (p.t === "deleted") { out.append(el("em", "🚫 This message was deleted", "gone")); return out; }
+  if (p.fwd) out.append(el("em", "↪ Forwarded", "fwd"));
   if (Number.isInteger(p.re)) out.append(quote(p.re));
   if (typeof p.st === "string") {
     const q = el("div", null, "quote"), line = el("span");
@@ -102,7 +103,7 @@ $("photo").onchange = async e => {
   e.target.value = "";
   if (!f || !to) return;
   $("attach").classList.add("busy");
-  try { await sendFile(to, "image", await shrink(f, 1600)); }
+  try { await sendPhoto(to, f); }
   catch (err) { alert("Photo not sent: " + err.message); }
   $("attach").classList.remove("busy");
 };
@@ -499,6 +500,6 @@ function resetMedia() {
   stopRecording(false);
   urls.forEach(u => URL.revokeObjectURL(u));
   urls.clear(); blobs.clear(); nodes.clear(); avatars.clear();
-  playingNote?.pause(); playingNote = null; $("photoBox").close(); $("notice").hidden = true;
+  playingNote?.pause(); playingNote = null; $("photoBox").close(); $("docBox").close(); $("notice").hidden = true;
   $("statusBox").close(); $("viewer").close(); statusRun++; statusGroups = []; tab("chats"); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("statusPreview").removeAttribute("src"); statusPhoto = null; $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
 }
