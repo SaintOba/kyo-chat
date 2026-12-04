@@ -1,6 +1,6 @@
 // Photos, voice notes, status and profile pictures
 const MARK = "\u0001", DAY = 864e5;
-const urls = new Map(), nodes = new Map(), avatars = new Map();
+const blobs = new Map(), urls = new Map(), nodes = new Map(), avatars = new Map();
 const AUDIO = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"];
 const to64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -12,7 +12,7 @@ function parse(text) {
 }
 function preview(text) {
   const p = parse(text);
-  return !p ? text : p.t === "text" ? String(p.text) : p.t === "image" ? "Photo" : p.t === "voice" ? "Voice note" : p.t === "deleted" ? "This message was deleted" : "Unsupported message";
+  return !p ? text : p.t === "text" ? String(p.text) : p.t === "image" ? "Photo" : p.t === "voice" ? "Voice note" : p.t === "video" ? "Video" : p.t === "file" ? "File: " + String(p.name || "") : p.t === "deleted" ? "This message was deleted" : "Unsupported message";
 }
 
 // Each file gets its own random key, which travels inside the encrypted message
@@ -30,8 +30,10 @@ async function fileUrl(f) {
   const blob = check(await db.storage.from("media").download(f.path));
   const key = await crypto.subtle.importKey("raw", from64(f.key), "AES-GCM", false, ["decrypt"]);
   const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: from64(f.iv) }, key, await blob.arrayBuffer());
-  const type = f.mime === "image/jpeg" || /^audio\/(mp4|webm|ogg)/.test(f.mime) ? f.mime : "application/octet-stream";
-  const url = URL.createObjectURL(new Blob([data], { type }));
+  // only known photo, sound and video types are shown; everything else can only be saved
+  const type = f.mime === "image/jpeg" || /^(audio\/(mp4|webm|ogg)|video\/(mp4|webm|quicktime|3gpp))/.test(f.mime) ? f.mime : "application/octet-stream";
+  const plain = new Blob([data], { type }), url = URL.createObjectURL(plain);
+  blobs.set(url, plain);
   urls.set(f.path, url);
   return url;
 }
@@ -43,10 +45,14 @@ function mediaNode(f, kind) {
   const box = el("div", "Loading…", "media");
   nodes.set(f.path, box);
   fileUrl(f).then(url => {
-    const n = el(kind === "voice" ? "audio" : "img");
-    if (kind === "voice") n.controls = true; else n.alt = "Photo";
-    n.src = url;
-    box.replaceChildren(n);
+    if (kind === "voice") return box.replaceChildren(voicePlayer(url));
+    const img = el("img"), open = el("button", null, "openPhoto");
+    img.alt = "Photo"; img.src = url;
+    open.type = "button"; open.setAttribute("aria-label", "Open photo");
+    open.onclick = () => openPhoto(url);
+    open.ondblclick = e => e.stopPropagation();
+    open.append(img);
+    box.replaceChildren(open);
   }).catch(() => { box.textContent = "Couldn't load file"; nodes.delete(f.path); });
   return box;
 }
@@ -63,6 +69,7 @@ function content(text) {
     out.append(q);
   }
   if (p.t === "text") out.append(rich(p.text));
+  else if ((p.t === "video" || p.t === "file") && p.file) out.append(attachmentCard(p));
   else out.append(["image", "voice"].includes(p.t) ? mediaNode(p.file, p.t) : el("span", "Unsupported message"));
   return out;
 }
@@ -81,13 +88,13 @@ async function shrink(file, max, square) {
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Couldn't read that photo")), "image/jpeg", .8));
 }
 
-async function sendFile(to, kind, blob) {
+async function sendFile(to, kind, blob, extra) {
   const from = me.id, re = replyTo ?? undefined;
   setReply(null);
   await chatKey(to); // fail before uploading if we can't encrypt for them
   const file = await upload(`${from}/${to}`, blob);
   if (me?.id !== from) return;
-  await deliver(to, MARK + JSON.stringify({ t: kind, file, re }));
+  await deliver(to, MARK + JSON.stringify({ t: kind, file, re, ...extra }));
 }
 
 $("photo").onchange = async e => {
@@ -491,6 +498,7 @@ function resetMedia() {
   resetExtras();
   stopRecording(false);
   urls.forEach(u => URL.revokeObjectURL(u));
-  urls.clear(); nodes.clear(); avatars.clear();
+  urls.clear(); blobs.clear(); nodes.clear(); avatars.clear();
+  playingNote?.pause(); playingNote = null; $("photoBox").close(); $("notice").hidden = true;
   $("statusBox").close(); $("viewer").close(); statusRun++; statusGroups = []; tab("chats"); $("statuses").replaceChildren(); $("viewerBody").replaceChildren(); $("statusForm").reset(); $("statusPreview").removeAttribute("src"); statusPhoto = null; $("myAvatar").replaceChildren(); $("peerAvatar").replaceChildren(); $("total").hidden = true;
 }

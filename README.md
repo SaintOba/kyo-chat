@@ -32,6 +32,9 @@ One-to-one voice and video calls (`calls.js`). The person called needs the app o
 ## Deleting messages
 Run `schema-delete.sql` once. "Delete for everyone" is sender-only and wipes the stored content; it can't remove copies someone already saved, screenshots, or alerts already shown.
 
+## Videos and files
+Run `schema-files.sql` once. Files up to 25 MB are encrypted on the device before upload. Supabase's free plan has limited storage and download allowance, so large videos use it up quickly.
+
 ## Test
 Open the site in two browsers, make two accounts, search one username from the other and chat.
 

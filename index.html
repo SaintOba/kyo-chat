@@ -137,6 +137,7 @@
       <div class="pill">
         <button type="button" id="emojiBtn" aria-label="Emojis" data-icon="smile"></button>
         <input id="text" placeholder="Message" maxlength="4000" autocomplete="off">
+        <label id="clip" title="Send a video or file" data-icon="paperclip"><input id="anyFile" type="file" hidden></label>
         <label id="attach" title="Send photo" data-icon="camera"><input id="photo" type="file" accept="image/*" hidden></label>
       </div>
       <button type="button" id="cancel" class="link" hidden>Cancel</button>
@@ -194,11 +195,20 @@
   <div id="contacts"></div>
 </dialog>
 <dialog id="deleteBox">
-  <p>Delete message?</p>
+  <p>Message options</p>
+  <button type="button" id="copyMessage">Copy</button>
   <button type="button" id="deleteEveryone">Delete for everyone</button>
   <button type="button" id="deleteMe">Delete for me</button>
   <button type="button" id="deleteCancel">Cancel</button>
 </dialog>
+<dialog id="photoBox" class="full">
+  <div class="bar">
+    <button type="button" id="photoClose" aria-label="Back" data-icon="arrow-left"></button>
+    <a id="photoSave" download="photo.jpg">Save</a>
+  </div>
+  <div class="stage"><img id="photoFull" alt="Photo, full screen"></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
 <button id="toast" hidden></button>
 
 <script src="supabase.js"></script>
@@ -211,5 +221,6 @@
 <script src="push.js"></script>
 <script src="settings.js"></script>
 <script src="calls.js"></script>
+<script src="attachments.js"></script>
 </body>
 </html>

@@ -236,3 +236,31 @@ dialog.full #hangBtn{background:#d3121b}
 #deleteBox[open]{display:grid;justify-items:end;gap:4px}
 #deleteBox p{justify-self:start;margin-bottom:10px;color:var(--mute)}
 #deleteBox button{background:none;color:var(--red);font-weight:600;padding:10px 8px}
+
+/* Attachments, photo viewer, voice notes, copy */
+#clip{color:var(--mute);margin-right:8px}
+#clip.busy{opacity:.4;pointer-events:none}
+.msg small .copy{margin-right:0}
+.msg small .copy .icon{width:14px;height:14px}
+.openPhoto{display:block;background:none;padding:0;border-radius:10px;cursor:zoom-in}
+.media video{display:block;max-width:100%;max-height:320px;border-radius:10px}
+.filecard{display:flex;align-items:center;gap:10px;width:230px;max-width:100%;padding:10px;border-radius:12px;background:#0000000f;color:var(--text);text-align:left;text-decoration:none}
+.filecard .icon{flex:none;width:28px;height:28px;color:var(--red)}
+.filecard span{display:block;min-width:0}
+.filecard strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.filecard small{display:block;text-align:left;font-size:11px;color:var(--mute)}
+.vnote{display:flex;align-items:center;gap:8px;width:250px;max-width:100%}
+.vnote>div{flex:1;min-width:0}
+.vnote .vplay{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border-radius:50%;background:var(--red);color:#fff}
+.vnote .vplay .icon{width:18px;height:18px}
+.vnote .wave{display:flex;align-items:center;gap:2px;height:30px;cursor:pointer}
+.vnote .wave i{flex:1;min-width:0;border-radius:3px;background:var(--mute);opacity:.45}
+.vnote .wave i.on{background:var(--red);opacity:1}
+.vnote>div small{display:block;text-align:left;font-size:11px;color:var(--mute)}
+.vnote .speed{flex:none;min-width:38px;padding:4px 6px;border-radius:99px;background:#00000012;color:var(--text);font-size:12px}
+#photoBox .bar{justify-content:space-between}
+#photoSave{color:#fff;padding:8px 12px}
+#photoBox .stage{flex:1;min-height:0;overflow:auto;display:flex}
+#photoFull{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
+#photoFull.zoom{max-width:250%;max-height:none;width:250%;cursor:zoom-out}
+#notice{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 18px;border-radius:99px;font-size:14px;z-index:20}

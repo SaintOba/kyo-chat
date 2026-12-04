@@ -345,7 +345,12 @@ function render() {
     del.append(icon("trash"));
     del.onclick = () => askDelete(m);
     if (gone) del.style.marginRight = "auto";
-    meta.prepend(...(gone ? [del] : [reply, del]));
+    const words = gone ? "" : copyable(m);
+    const copy = el("button", null, "reply copy");
+    copy.type = "button"; copy.setAttribute("aria-label", "Copy message"); copy.title = "Copy";
+    copy.append(icon("copy"));
+    copy.onclick = () => copyText(words);
+    meta.prepend(...(gone ? [del] : words ? [reply, copy, del] : [reply, del]));
     d.append(content(m.text), meta);
     if (!gone) d.ondblclick = () => setReply(m);
     // long-press on Android, right-click on a computer
@@ -398,6 +403,7 @@ async function hiddenIds(ids) {
 
 function askDelete(m) {
   deleting = m;
+  $("copyMessage").hidden = !copyable(m);
   $("deleteEveryone").hidden = m.sender_id !== me.id || parse(m.text)?.t === "deleted";
   if (!$("deleteBox").open) $("deleteBox").showModal();
 }
@@ -422,6 +428,7 @@ async function removeMessage(everyone) {
   if (peer) render();
   loadList();
 }
+$("copyMessage").onclick = () => { const m = deleting; $("deleteBox").close(); if (m) copyText(copyable(m)); };
 $("deleteEveryone").onclick = () => removeMessage(true);
 $("deleteMe").onclick = () => removeMessage(false);
 $("deleteCancel").onclick = () => $("deleteBox").close();
