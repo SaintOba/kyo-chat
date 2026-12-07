@@ -4,7 +4,7 @@
 // STUN is enough on many networks. If calls stay on "Connecting…" (common on mobile data),
 // add a TURN server from a provider to this list, for example:
 //   { urls: "turn:YOUR-SERVER:3478", username: "NAME", credential: "PASSWORD" }
-const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
+const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }, ...(window.KYO_TURN || [])];
 const RING_MS = 45000;
 
 let callInbox = null, call = null;

@@ -1,0 +1,9 @@
+FIX: CALLS STUCK ON "CONNECTING" (long distance / mobile data)
+
+1. Make a free TURN account, for example at metered.ca (free plan, no card needed). In its dashboard, create a TURN credential/app
+   and copy: the server addresses, the username and the password.
+2. Open turn.js in a text editor. Between the [ ] brackets, add one line per server, like the examples in the file.
+   Keep the quotes and commas. Save.
+3. Upload turn.js, calls.js, index.html and sw.js to your GitHub repo (replace the old ones). Wait for Vercel, refresh twice.
+   Everyone must refresh (or reopen the app) to get the fix.
+Works for both normal calls and group calls.
