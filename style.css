@@ -295,3 +295,77 @@ dialog.full #hangBtn{background:#d3121b}
 #msgs{overflow-x:hidden}
 .msg{touch-action:pan-y pinch-zoom}
 .msg.will-reply{box-shadow:0 0 0 2px var(--red)}
+
+/* Groups */
+.avatar.group{background:var(--red)}
+.avatar.group .icon{width:55%;height:55%}
+.who{display:block;font-size:13px;margin-bottom:2px}
+.joinCall{display:block;margin-top:6px;padding:7px 14px;border-radius:99px;font-size:14px}
+.joinCall:disabled{background:var(--soft);color:var(--mute);opacity:1}
+#groupPickBox,#groupBox{width:min(400px,100% - 24px);padding:0;border-radius:20px;overflow:hidden}
+#groupPickBox[open],#groupBox[open]{display:flex;flex-direction:column;max-height:85dvh}
+#gpName{margin:10px 14px;width:calc(100% - 28px);flex:none}
+#gpList,#giMembers{overflow-y:auto;flex:1;min-height:0}
+#gpList .info{padding:0}
+#gpList input{width:22px;height:22px;flex:none;accent-color:var(--red)}
+#gpCount{padding:0 14px;min-height:1.2em}
+#gpGo{margin:8px 14px 14px;flex:none}
+.giActions{display:flex;gap:8px;justify-content:center;padding:0 14px 8px;flex:none}
+.giActions button{background:var(--soft);color:var(--text);border-radius:99px;padding:8px 16px;font-size:14px}
+button.danger{background:none;color:var(--red);font-weight:600;padding:8px 10px}
+.crow button.danger{flex:none;font-size:13px}
+#giLeave{margin:6px 14px 12px;flex:none}
+#gcInvite{position:fixed;top:12px;left:50%;transform:translateX(-50%);margin:0;width:min(420px,100% - 24px);padding:12px;display:none;align-items:center;gap:10px;z-index:30;border-radius:16px;box-shadow:0 8px 28px #0006}
+#gcInvite[open]{display:flex}
+#gcInvite>div{flex:1;min-width:0}
+#gcInvite small{font-size:13px}
+#gcInvite #gcInviteNo{background:var(--soft);color:var(--text)}
+#gcInvite #gcInviteJoin{background:#1f9d4c}
+#gcInvite button{padding:9px 14px}
+
+/* Group call, laid out like a video meeting */
+#gcBox{background:#1a1a1a;color:#fff}
+#gcBox .zbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1f1f1f;flex:none}
+#gcBox .zshield{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#1f9d4c22;color:#3dd35f}
+#gcBox .zbar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gcTimer{margin-right:auto;color:#bbb;font-size:14px;white-space:nowrap}
+#gcBox .zbar button{background:#2b2b2b;border-radius:8px;padding:7px 12px;font-size:14px;display:flex;align-items:center;gap:6px;flex:none}
+#gcBox .zmain{flex:1;min-height:0;display:flex}
+#gcStage{flex:1;min-width:0;display:grid;gap:6px;padding:6px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr))}
+#gcStage.speaker{grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr) 104px}
+#gcStage.speaker .tile.main{grid-column:1/-1;grid-row:1}
+#gcStage.speaker .tile:not(.main){grid-row:2}
+.tile{position:relative;background:#2b2b2b;border-radius:8px;overflow:hidden;border:3px solid transparent;min-height:0;cursor:pointer}
+.tile.speaking{border-color:#3dd35f}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.tile.mirror video{transform:scaleX(-1)}
+.tile.novideo video{visibility:hidden}
+.tile .face{position:absolute;inset:0;display:grid;place-items:center}
+.tile .face span{display:grid;place-items:center;width:min(40%,110px);aspect-ratio:1;border-radius:50%;font-size:clamp(20px,5vw,44px);font-weight:600;color:#fff}
+.tile .tag{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);display:flex;align-items:center;gap:5px;background:#000a;border-radius:4px;padding:2px 8px 2px 5px;font-size:13px}
+.tile .tag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .tag i{display:flex}
+.tile .tag .icon{width:14px;height:14px}
+.tile .tag .muted .icon{color:#ff5a5f}
+#gcPeople{width:280px;flex:none;background:#232323;border-left:1px solid #333;display:flex;flex-direction:column;min-height:0}
+#gcPeople h4{padding:12px 14px;font-size:14px}
+#gcPeopleList{overflow-y:auto}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.prow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:14px}
+.pav{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:14px;font-weight:600;flex:none}
+.pst{display:flex;gap:8px;color:#aaa}
+.pst .icon{width:16px;height:16px}
+#gcBox .ztools{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 10px;background:#1f1f1f;flex:none}
+#gcBox .zt{display:grid;justify-items:center;gap:3px;background:none;color:#fff;font-size:12px;padding:6px 12px;border-radius:8px;min-width:68px}
+#gcBox .zt:hover{background:#333}
+#gcBox .zt .icon{width:22px;height:22px}
+#gcBox .zt.off .icon{color:#ff5a5f}
+#gcBox .zt.on .icon{color:#3dd35f}
+#gcBox .zleave{background:#e02828;color:#fff;border-radius:8px;padding:9px 18px;font-weight:600;margin-left:12px}
+@media(max-width:700px){
+  #gcPeople{position:absolute;right:0;top:0;bottom:0;z-index:2;width:min(280px,85%)}
+  #gcBox .zmain{position:relative}
+  #gcBox .zt{min-width:0;padding:6px 8px}
+  #gcBox .zleave{margin-left:4px;padding:9px 12px}
+  #gcBox .zbar #gcView span{display:none}
+}

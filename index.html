@@ -58,6 +58,7 @@
     <div id="chatsView" class="view">
       <input id="search" type="search" placeholder="Search username">
       <ul id="list"></ul>
+      <div class="fabs"><button type="button" id="newGroup" class="main" data-icon="users" aria-label="New group" title="New group"></button></div>
     </div>
     <div id="callsView" class="view" hidden>
       <h3>Calls</h3>
@@ -198,6 +199,45 @@
     <button type="button" id="hangBtn">End</button>
   </div>
 </dialog>
+<dialog id="groupPickBox">
+  <header><strong id="gpTitle">New group</strong><button type="button" id="gpClose" class="link">Cancel</button></header>
+  <input id="gpName" placeholder="Group name" maxlength="40" autocomplete="off">
+  <div id="gpList"></div>
+  <p id="gpCount" class="help"></p>
+  <button type="button" id="gpGo" disabled>Create group</button>
+</dialog>
+<dialog id="groupBox">
+  <header><strong>Group info</strong><button type="button" id="giClose" class="link">Close</button></header>
+  <div class="profile"><span id="giAvatar"></span><h2 id="giName"></h2><small id="giCount"></small></div>
+  <div class="giActions"><button type="button" id="giRename" data-icon="pencil">Rename</button><button type="button" id="giAdd" data-icon="user-plus">Add people</button></div>
+  <div id="giMembers"></div>
+  <button type="button" id="giLeave" class="danger" data-icon="log-out">Leave group</button>
+</dialog>
+<dialog id="gcInvite">
+  <span class="avatar group" data-icon="users"></span>
+  <div><strong id="gcInviteGroup"></strong><small id="gcInviteText"></small></div>
+  <button type="button" id="gcInviteNo">Decline</button>
+  <button type="button" id="gcInviteJoin">Join</button>
+</dialog>
+<dialog id="gcBox" class="full zoom">
+  <div class="zbar">
+    <span class="zshield" data-icon="shield-check"></span>
+    <strong id="gcTitle"></strong>
+    <span id="gcTimer" role="status"></span>
+    <button type="button" id="gcView" data-icon="layout-grid"><span>Speaker view</span></button>
+  </div>
+  <div class="zmain">
+    <div id="gcStage"></div>
+    <aside id="gcPeople" hidden><h4>Participants (<span id="gcPeopleCount">1</span>)</h4><div id="gcPeopleList"></div></aside>
+  </div>
+  <div class="ztools">
+    <button type="button" id="gcMic" class="zt" data-icon="mic"><span>Mute</span></button>
+    <button type="button" id="gcCam" class="zt" data-icon="video"><span>Start Video</span></button>
+    <button type="button" id="gcPeopleBtn" class="zt" data-icon="users"><span>Participants</span></button>
+    <button type="button" id="gcShare" class="zt" data-icon="monitor-up"><span>Share</span></button>
+    <button type="button" id="gcLeave" class="zleave">Leave</button>
+  </div>
+</dialog>
 <dialog id="newCallBox">
   <header><strong>New call</strong><button type="button" id="closeNewCall" class="link">Close</button></header>
   <div id="contacts"></div>
@@ -237,6 +277,8 @@
 <script src="push.js"></script>
 <script src="settings.js"></script>
 <script src="calls.js"></script>
+<script src="groups.js"></script>
+<script src="groupcall.js"></script>
 <script src="attachments.js"></script>
 <script src="select.js"></script>
 </body>

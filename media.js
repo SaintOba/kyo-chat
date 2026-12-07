@@ -69,7 +69,7 @@ function content(text) {
     q.append(el("strong", "Reply to status"), line);
     out.append(q);
   }
-  if (p.t === "text") out.append(rich(p.text));
+  if (p.t === "text") { out.append(rich(p.text)); if (p.gcall && window.groupCallButton) out.append(groupCallButton(p)); }
   else if ((p.t === "video" || p.t === "file") && p.file) out.append(attachmentCard(p));
   else out.append(["image", "voice"].includes(p.t) ? mediaNode(p.file, p.t) : el("span", "Unsupported message"));
   return out;
@@ -92,8 +92,9 @@ async function shrink(file, max, square) {
 async function sendFile(to, kind, blob, extra) {
   const from = me.id, re = replyTo ?? undefined;
   setReply(null);
-  await chatKey(to); // fail before uploading if we can't encrypt for them
-  const file = await upload(`${from}/${to}`, blob);
+  const group = groupsById.has(to);
+  if (!group) await chatKey(to); // fail before uploading if we can't encrypt for them
+  const file = await upload(group ? `${from}/g-${to}` : `${from}/${to}`, blob);
   if (me?.id !== from) return;
   await deliver(to, MARK + JSON.stringify({ t: kind, file, re, ...extra }));
 }

@@ -168,10 +168,13 @@ function enter() {
 
   channels = [inbox, presence];
   window.listenCalls?.();
+  window.listenGroups?.();
   loadList();
 }
 
 function stop() {
+  window.stopGroupCall?.();
+  window.stopGroups?.();
   window.stopCalls?.();
   $("deleteBox").close();
   window.clearSelection?.(); $("forwardBox").close();
@@ -229,25 +232,27 @@ $("verify").onclick = async () => {
 async function loadList() {
   if (!me) return;
   const run = ++listRun, q = $("search").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
-  const res = q
-    ? await db.from("profiles").select("user_id:id, username").ilike("username", `%${q.replace(/_/g, "\\_")}%`).neq("id", me.id).limit(20)
-    : await db.rpc("chat_list");
+  const [res, groupRows] = await Promise.all([q
+    ? db.from("profiles").select("user_id:id, username").ilike("username", `%${q.replace(/_/g, "\\_")}%`).neq("id", me.id).limit(20)
+    : db.rpc("chat_list"), window.groupRows ? window.groupRows(q) : []]);
   if (run !== listRun || !me) return;
-  const rows = res.data || [];
+  const rows = [...(res.data || [])];
   if (!q) await Promise.all(rows.map(async r => r.body = await reveal(r, r.user_id)));
   if (run !== listRun || !me) return;
+  rows.push(...groupRows);
+  if (!q) rows.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
   const items = rows.map(r => {
     const li = el("li", null, peer?.id === r.user_id ? "active" : ""), info = el("div");
-    info.append(el("strong", "@" + r.username));
+    info.append(el("strong", (r.group ? "" : "@") + r.username));
     if (r.body) { const last = el("small", r.sender_id === me.id ? "You: " : ""); last.append(rich(preview(r.body))); info.append(last); }
-    li.append(avatar(r.user_id, r.username), info);
+    li.append(r.group ? groupAvatar(r.username) : avatar(r.user_id, r.username), info);
     if (r.created_at) {
       const side = el("div", null, "side");
       side.append(el("small", dayLabel(r.created_at) === "Today" ? clock(r.created_at) : dayLabel(r.created_at)));
       if (r.unread > 0) side.append(el("span", r.unread, "badge"));
       li.append(side);
     }
-    li.onclick = () => openChat({ id: r.user_id, username: r.username });
+    li.onclick = () => openChat(r.group ? { id: r.user_id, username: r.username, group: true } : { id: r.user_id, username: r.username });
     return li;
   });
   if (!q) {
@@ -267,19 +272,21 @@ async function openChat(p) {
   if (peer?.id !== p.id) { setReply(null); $("text").value = ""; }
   $("picker").hidden = true;
   peer = p; msgs.clear();
-  watchTyping(p.id);
-  $("peer").textContent = "@" + p.username;
-  $("peerAvatar").replaceChildren(avatar(p.id, p.username));
-  showPeer(p);
-  $("send").hidden = false; $("verify").hidden = false; $("text").value = ""; composer();
+  if (p.group) stopTypingWatch(); else watchTyping(p.id);
+  $("peer").textContent = (p.group ? "" : "@") + p.username;
+  $("peerAvatar").replaceChildren(p.group ? groupAvatar(p.username) : avatar(p.id, p.username));
+  if (!p.group) showPeer(p);
+  $("send").hidden = false; $("verify").hidden = !!p.group; $("text").value = ""; composer();
   $("app").classList.add("open");
   $("search").value = "";
   showStatus(); render();
+  if (p.group && !await openGroupData(p)) return;
   await loadThread();
   loadList();
 }
 
 async function loadThread() {
+  if (peer.group) return loadGroupThread();
   const id = peer.id;
   const { data, error } = await db.from("messages").select("*")
     .or(`and(sender_id.eq.${me.id},recipient_id.eq.${id}),and(sender_id.eq.${id},recipient_id.eq.${me.id})`)
@@ -308,6 +315,7 @@ async function incoming(m) {
 }
 
 async function markRead() {
+  if (peer?.group) return markGroupRead();
   if (!peer || document.hidden) return;
   if (matchMedia("(max-width:700px)").matches && !$("app").classList.contains("open")) return;
   const ids = [...msgs.values()].filter(m => m.recipient_id === me.id && !m.read_at).map(m => m.id);
@@ -339,6 +347,7 @@ function render() {
     d.dataset.id = m.id;
     const gone = parse(m.text)?.t === "deleted";
     d.append(content(m.text), meta);
+    if (peer?.group && !mine) d.prepend(senderTag(m.sender_id));
     if (!gone) d.ondblclick = () => setReply(m); // hold a message for everything else (select.js)
     return d;
   }).flatMap((node, i, all) => {
@@ -351,7 +360,7 @@ function render() {
 }
 
 function showStatus() {
-  $("status").textContent = !peer ? "" : peerTyping ? "typing…" : online.has(peer.id) ? "online" : "offline";
+  $("status").textContent = !peer ? "" : peer.group ? groupLine() : peerTyping ? "typing…" : online.has(peer.id) ? "online" : "offline";
   $("status").classList.toggle("typing", !!peer && peerTyping);
 }
 
@@ -359,6 +368,7 @@ $("back").onclick = () => { window.clearSelection?.(); stopRecording(false); res
 
 // Encrypts and sends one message
 async function deliver(to, body) {
+  if (groupsById.has(to)) return deliverGroup(to, body);
   const from = me.id;
   const sealed = await KC.seal((await chatKey(to)).key, body, from, to);
   const { data, error } = await db.from("messages").insert({ sender_id: from, recipient_id: to, ...sealed }).select().single();

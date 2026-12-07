@@ -63,7 +63,7 @@ async function onSignal(payload, mine) {
   }
   if (m.type !== "offer" || endedCalls.has(m.id)) return;
   if (current) { if (!call.answered) keepRinging(); return; }
-  if (call) {
+  if (call || window.inGroupCall?.()) {
     const busy = { me: mine, other: from, id: m.id, line: openLine(from) };
     signal(busy, { type: "end", reason: "busy" }).catch(() => {}).finally(() => db.removeChannel(busy.line.channel));
     return;
@@ -123,7 +123,8 @@ const mediaError = err => ["NotAllowedError", "NotFoundError", "NotReadableError
   ? "Allow microphone and camera access" : "Call failed";
 
 async function startCall(video, who = peer) {
-  if (!who || call) return;
+  if (!who || call || window.inGroupCall?.()) return;
+  if (who.group) return window.startGroupCall(video);
   if (!window.RTCPeerConnection || !navigator.mediaDevices) return alert("Calls aren't supported in this browser.");
   stopRecording(false);
   const other = who.id;

@@ -48,3 +48,5 @@ Open the site in two browsers, make two accounts, search one username from the o
 - A weak passphrase can be guessed by someone who copies the database
 - This code has not had an independent security audit
 - Online status uses a shared channel; anyone with the public key could see which user IDs are online
+
+Groups: run `schema-groups.sql` once (after the other schema files). Group chats hold up to 20 people and every message is encrypted separately for each member. Group calls (voice, video, screen share) hold up to 6 people and use a meeting-style layout. For alerts when the app is closed, redeploy `send-push` and add a second webhook on `group_messages`.

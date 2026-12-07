@@ -4,7 +4,7 @@ let selectedIn = null;
 
 const chosen = () => [...selected].map(id => msgs.get(id)).filter(Boolean).sort((a, b) => a.id - b.id);
 const isGone = m => parse(m.text)?.t === "deleted";
-const canForward = m => { const p = parse(m.text); return !p || (!p.call && ["text", "image", "voice", "video", "file"].includes(p.t)); };
+const canForward = m => { const p = parse(m.text); return !p || (!p.call && !p.gcall && ["text", "image", "voice", "video", "file"].includes(p.t)); };
 
 function paintSelection() {
   if (selectedIn !== peer?.id) selected.clear();
@@ -87,7 +87,11 @@ async function removeMessages(everyone) {
   let failed = null;
   for (const m of list) {
     if (me?.id !== who) return;
-    const { error } = everyone
+    const group = !!peer?.group, gid = peer?.id;
+    const { error } = group
+      ? (everyone ? await db.rpc("delete_group_message", { p_group: gid, p_mid: m.id })
+          : await db.from("group_messages").delete().eq("group_id", gid).eq("mid", m.id).eq("recipient_id", me.id))
+      : everyone
       ? await db.rpc("delete_for_everyone", { msg_id: m.id })
       : await db.from("hidden_messages").insert({ message_id: m.id });
     if (error && !(!everyone && error.code === "23505")) { failed = error; continue; }
@@ -96,7 +100,7 @@ async function removeMessages(everyone) {
       if (file) db.storage.from("media").remove([file.path]).then(() => {}, () => {});
       if (msgs.has(m.id)) msgs.set(m.id, { ...msgs.get(m.id), text: MARK + JSON.stringify({ t: "deleted" }) });
     } else {
-      hiddenNow.add(m.id);
+      if (!peer?.group) hiddenNow.add(m.id);
       msgs.delete(m.id);
     }
     if (replyTo === m.id) setReply(null);
@@ -120,9 +124,10 @@ $("selForward").onclick = async () => {
   $("forwardSend").textContent = "Send";
   $("forwardList").replaceChildren(el("p", "Loading…", "help"));
   $("forwardBox").showModal();
-  const { data, error } = await db.rpc("chat_list");
+  const [{ data: people, error }, groups] = await Promise.all([db.rpc("chat_list"), window.groupChoices ? window.groupChoices() : []]);
   if (!me) return;
-  const rows = (data || []).map(r => {
+  const data = [...groups, ...(people || [])];
+  const rows = data.map(r => {
     const row = el("label", null, "crow"), box = el("input");
     box.type = "checkbox";
     box.onchange = () => {
@@ -130,7 +135,7 @@ $("selForward").onclick = async () => {
       box.checked ? picked.set(r.user_id, r.username) : picked.delete(r.user_id);
       $("forwardSend").disabled = !picked.size;
     };
-    row.append(avatar(r.user_id, r.username), el("strong", "@" + r.username, "info"), box);
+    row.append(r.group ? groupAvatar(r.username) : avatar(r.user_id, r.username), el("strong", (r.group ? "" : "@") + r.username, "info"), box);
     return row;
   });
   if (!rows.length) rows.push(el("p", error ? error.message : "No chats to forward to yet.", "help"));
@@ -143,8 +148,9 @@ async function forwardOne(m, to) {
   const p = parse(m.text);
   if (!p || p.t === "text") return deliver(to, MARK + JSON.stringify({ t: "text", text: p ? String(p.text) : m.text, fwd: true }));
   const url = await fileUrl(p.file);
-  await chatKey(to);
-  const file = await upload(`${me.id}/${to}`, new Blob([blobs.get(url)], { type: p.file.mime }));
+  const group = groupsById.has(to);
+  if (!group) await chatKey(to);
+  const file = await upload(group ? `${me.id}/g-${to}` : `${me.id}/${to}`, new Blob([blobs.get(url)], { type: p.file.mime }));
   return deliver(to, MARK + JSON.stringify({ t: p.t, file, name: p.name, size: p.size, fwd: true }));
 }
 $("forwardSend").onclick = async () => {
@@ -158,7 +164,7 @@ $("forwardSend").onclick = async () => {
         if (me?.id !== who) return;
         await forwardOne(m, to);
       }
-    } catch (err) { failed.push(`@${name}: ${err.message}`); }
+    } catch (err) { failed.push(`${groupsById.has(to) ? "" : "@"}${name}: ${err.message}`); }
   }
   $("forwardBox").close();
   clearSelection();

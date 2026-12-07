@@ -76,6 +76,7 @@ async function showPeer(p) {
 }
 $("peerInfo").onclick = async () => {
   if (!peer) return;
+  if (peer.group) return showGroupInfo();
   const p = peer;
   const { data } = await db.from("profiles").select("display_name, about").eq("id", p.id).single();
   if (peer?.id !== p.id) return;
