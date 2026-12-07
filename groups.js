@@ -187,13 +187,13 @@ function stopGroups() {
   if (groupChannel) db.removeChannel(groupChannel);
   groupChannel = null;
   groupsById.clear();
-  for (const id of ["groupPickBox", "groupBox", "gcInvite"]) $(id).close();
+  for (const id of ["groupPickBox", "infoBox", "gcInvite"]) $(id).close();
 }
 function membersChanged(p) {
   const row = p.new?.group_id ? p.new : p.old;
   if (!row?.group_id) return;
   if (p.eventType === "DELETE" && row.user_id === me.id) return groupGone(row.group_id);
-  if (peer?.id === row.group_id) loadGroup(row.group_id).then(() => { showStatus(); render(); if ($("groupBox").open) drawGroupInfo(); }).catch(() => {});
+  if (peer?.id === row.group_id) loadGroup(row.group_id).then(() => { showStatus(); render(); if (window.infoOpen?.()) drawInfo(); }).catch(() => {});
   loadList();
 }
 
@@ -247,60 +247,7 @@ $("gpGo").onclick = async () => {
       if (error) throw error;
       $("groupPickBox").close();
       await loadGroup(gid);
-      showStatus(); if ($("groupBox").open) drawGroupInfo();
+      showStatus(); if (window.infoOpen?.()) drawInfo();
     }
   } catch (err) { alert(err.message); $("gpGo").disabled = false; }
-};
-
-function showGroupInfo() {
-  if (!peer?.group || !groupsById.get(peer.id)) return;
-  drawGroupInfo();
-  if (!$("groupBox").open) $("groupBox").showModal();
-}
-function drawGroupInfo() {
-  const g = groupsById.get(peer?.id);
-  if (!g) return;
-  const admin = !!g.members.find(m => m.id === me.id)?.is_admin;
-  $("giAvatar").replaceChildren(groupAvatar(g.name));
-  $("giName").textContent = g.name;
-  $("giCount").textContent = `${g.members.length} people`;
-  $("giRename").hidden = $("giAdd").hidden = !admin;
-  $("giAdd").disabled = g.members.length >= GROUP_MAX;
-  $("giMembers").replaceChildren(...g.members.map(m => {
-    const row = el("div", null, "crow"), info = el("span", null, "info");
-    info.append(el("strong", m.id === me.id ? "You" : "@" + m.username));
-    if (m.is_admin) info.append(el("small", "Group admin"));
-    row.append(avatar(m.id, m.username), info);
-    if (admin && m.id !== me.id) {
-      const rm = el("button", "Remove", "danger");
-      rm.type = "button";
-      rm.onclick = async () => {
-        if (!confirm(`Remove @${m.username} from ${g.name}?`)) return;
-        const { error } = await db.rpc("remove_group_member", { p_group: g.id, p_user: m.id });
-        if (error) return alert(error.message);
-        await loadGroup(g.id).catch(() => {}); showStatus(); drawGroupInfo();
-      };
-      row.append(rm);
-    }
-    return row;
-  }));
-}
-$("giClose").onclick = () => $("groupBox").close();
-$("giAdd").onclick = () => openPicker("add");
-$("giRename").onclick = async () => {
-  const g = groupsById.get(peer?.id);
-  const name = g && prompt("Group name", g.name)?.trim();
-  if (!name || name === g.name) return;
-  const { error } = await db.rpc("rename_group", { p_group: g.id, p_name: name });
-  if (error) return alert(error.message);
-  await loadGroup(g.id).catch(() => {}); drawGroupInfo(); loadList();
-};
-$("giLeave").onclick = async () => {
-  const g = groupsById.get(peer?.id);
-  if (!g || !confirm(`Leave ${g.name}? You won't get its messages any more.`)) return;
-  const { error } = await db.rpc("leave_group", { p_group: g.id });
-  if (error) return alert(error.message);
-  $("groupBox").close();
-  groupsById.delete(g.id);
-  $("back").click();
 };

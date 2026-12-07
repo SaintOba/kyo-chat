@@ -206,12 +206,9 @@
   <p id="gpCount" class="help"></p>
   <button type="button" id="gpGo" disabled>Create group</button>
 </dialog>
-<dialog id="groupBox">
-  <header><strong>Group info</strong><button type="button" id="giClose" class="link">Close</button></header>
-  <div class="profile"><span id="giAvatar"></span><h2 id="giName"></h2><small id="giCount"></small></div>
-  <div class="giActions"><button type="button" id="giRename" data-icon="pencil">Rename</button><button type="button" id="giAdd" data-icon="user-plus">Add people</button></div>
-  <div id="giMembers"></div>
-  <button type="button" id="giLeave" class="danger" data-icon="log-out">Leave group</button>
+<dialog id="infoBox" class="page">
+  <div class="pbar"><button type="button" id="infoBack" aria-label="Back" data-icon="arrow-left"></button><strong id="infoTitle"></strong></div>
+  <div id="infoBody" class="pbody"></div>
 </dialog>
 <dialog id="gcInvite">
   <span class="avatar group" data-icon="users"></span>
@@ -279,6 +276,7 @@
 <script src="turn.js"></script>
 <script src="calls.js"></script>
 <script src="groups.js"></script>
+<script src="info.js"></script>
 <script src="groupcall.js"></script>
 <script src="attachments.js"></script>
 <script src="select.js"></script>

@@ -74,18 +74,7 @@ async function showPeer(p) {
   if (peer?.id !== p.id || !data?.display_name) return;
   $("peer").textContent = data.display_name;
 }
-$("peerInfo").onclick = async () => {
-  if (!peer) return;
-  if (peer.group) return showGroupInfo();
-  const p = peer;
-  const { data } = await db.from("profiles").select("display_name, about").eq("id", p.id).single();
-  if (peer?.id !== p.id) return;
-  $("pAvatar").replaceChildren(avatar(p.id, p.username));
-  $("pName").textContent = data?.display_name || "@" + p.username;
-  $("pUser").textContent = "@" + p.username;
-  $("pAbout").textContent = data?.about || "No about yet";
-  $("profileBox").showModal();
-};
+$("peerInfo").onclick = () => { if (peer) showInfo(); };
 $("closeProfile").onclick = () => $("profileBox").close();
 
 // In-app alerts while the app is open or in a background tab (see push.js for closed-app alerts)
