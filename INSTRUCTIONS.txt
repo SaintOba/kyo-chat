@@ -1,4 +1,4 @@
-INFO PAGE UPDATE (group info + contact info, like WhatsApp)
-Upload every file in this folder to your GitHub repo, replacing the old ones. Do NOT touch config.js or push.js.
-(If you already added your relay server details to turn.js, DON'T upload turn.js from here. It is the empty one.)
-New file: info.js. Wait for Vercel, then refresh the site twice.
+UPDATE BUTTON
+Upload these 5 files to your GitHub repo (replace the old ones; update.js is new). Wait for Vercel, then refresh twice.
+This is the LAST time you need to close and reopen the app by hand: from now on, when you upload a new version,
+a green "Update" button appears next to KyoChat within a few minutes (or right when you come back to the app). Tap it.

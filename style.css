@@ -411,3 +411,9 @@ dialog.page[open]{display:flex;flex-direction:column}
 .ipad{padding:16px}
 .msg.found{box-shadow:0 0 0 2px #f5b800}
 .mrow .info:disabled{opacity:1;color:var(--text)}
+
+/* Update button */
+#updateBtn{display:inline-flex;align-items:center;gap:6px;background:#1f9d4c;color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600;animation:nudge 2s ease-in-out infinite}
+#updateBtn .icon{width:16px;height:16px}
+@keyframes nudge{50%{box-shadow:0 0 0 5px #1f9d4c44}}
+@media(prefers-reduced-motion:reduce){#updateBtn{animation:none}}
