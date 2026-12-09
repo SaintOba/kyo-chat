@@ -67,7 +67,7 @@ async function joinGroupCall(gid, cid, video, starting) {
   $("gcTimer").textContent = "Connecting…";
   $("gcStage").replaceChildren();
   $("gcPeople").hidden = true;
-  $("gcBox").showModal();
+  $("gcBox").show();
   try {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: "user" } : false }); }
@@ -355,6 +355,7 @@ function leaveGroupCall(message) {
   try { c.ctx?.close(); } catch {}
   if (c.channel) { c.channel.untrack?.(); db.removeChannel(c.channel); }
   $("gcStage").replaceChildren();
+  $("gcBox").classList.remove("min");
   if ($("gcBox").open) $("gcBox").close();
   if (message && me) flash(message);
 }

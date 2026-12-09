@@ -190,6 +190,7 @@
   <div class="profile"><span id="pAvatar"></span><h2 id="pName"></h2><small id="pUser"></small><p id="pAbout"></p></div>
 </dialog>
 <dialog id="callBox" class="full">
+  <button type="button" id="callMin" class="minBtn" aria-label="Minimise call, keep chatting" title="Minimise" data-icon="chevron-down"></button>
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
   <div class="who"><strong id="callName"></strong><span id="callState" role="status"></span></div>
@@ -200,6 +201,10 @@
     <button type="button" id="hangBtn">End</button>
   </div>
 </dialog>
+<div id="callBar" hidden>
+  <button type="button" id="callBarOpen"><span data-icon="phone"></span><strong id="callBarName"></strong><span id="callBarTime"></span><small>Return to call</small></button>
+  <button type="button" id="callBarEnd">End</button>
+</div>
 <dialog id="groupPickBox">
   <header><strong id="gpTitle">New group</strong><button type="button" id="gpClose" class="link">Cancel</button></header>
   <input id="gpName" placeholder="Group name" maxlength="40" autocomplete="off">
@@ -219,6 +224,7 @@
 </dialog>
 <dialog id="gcBox" class="full zoom">
   <div class="zbar">
+    <button type="button" id="gcMin" aria-label="Minimise call, keep chatting" title="Minimise" data-icon="chevron-down"></button>
     <span class="zshield" data-icon="shield-check"></span>
     <strong id="gcTitle"></strong>
     <span id="gcTimer" role="status"></span>
@@ -278,6 +284,7 @@
 <script src="calls.js"></script>
 <script src="groups.js"></script>
 <script src="info.js"></script>
+<script src="callbar.js"></script>
 <script src="groupcall.js"></script>
 <script src="attachments.js"></script>
 <script src="select.js"></script>

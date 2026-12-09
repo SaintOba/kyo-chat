@@ -185,6 +185,9 @@ function finish(message, goodbye) {
   c.pc?.close();
   Promise.resolve(goodbye).catch(() => {}).finally(() => db.removeChannel(c.line.channel));
   $("localVideo").srcObject = $("remoteVideo").srcObject = null;
+  const wasMin = $("callBox").classList.contains("min");
+  $("callBox").classList.remove("min");
+  if (wasMin && message && me) { flash(message); return $("callBox").close(); }
   if (!message || !me) return $("callBox").close();
   callState(message);
   $("callBox").classList.add("over");
@@ -199,13 +202,14 @@ function showCall(name, state) {
   $("muteBtn").textContent = "Mute";
   $("cameraBtn").textContent = "Camera off";
   callButtons();
-  if (!$("callBox").open) $("callBox").showModal();
+  if (!$("callBox").open) $("callBox").show();
 }
 function callButtons() {
   const incoming = !call.outgoing && !call.answered;
   $("acceptBtn").hidden = !incoming;
   $("muteBtn").hidden = incoming;
   $("cameraBtn").hidden = incoming || !call.video;
+  $("callMin").hidden = incoming;
 }
 function callState(text) { $("callState").textContent = text; }
 function toggleTrack(kind, button, on, off) {

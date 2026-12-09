@@ -1,4 +1,4 @@
-UPDATE BUTTON
-Upload these 5 files to your GitHub repo (replace the old ones; update.js is new). Wait for Vercel, then refresh twice.
-This is the LAST time you need to close and reopen the app by hand: from now on, when you upload a new version,
-a green "Update" button appears next to KyoChat within a few minutes (or right when you come back to the app). Tap it.
+FLOATING MENU BAR + MINIMISE CALLS
+Upload all 7 files to your GitHub repo (replace the old ones; callbar.js is new). Do NOT touch config.js, push.js or turn.js.
+Wait for Vercel. If you already installed the Update button, a green Update button will appear: tap it.
+Otherwise close and reopen the app once.

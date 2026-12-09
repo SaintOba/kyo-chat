@@ -40,12 +40,13 @@ aside header h2{flex:1}
 .avatar{width:44px;height:44px;flex:none;border-radius:50%;background:#222;color:#fff;display:grid;place-items:center;overflow:hidden;font-weight:700}
 .avatar img{width:100%;height:100%;object-fit:cover}
 
-nav{display:flex;border-top:1px solid var(--line)}
-nav button{flex:1;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;padding:8px;position:relative;border-radius:0;font-size:13px}
-nav i{font-style:normal;font-size:20px;padding:2px 18px;border-radius:99px}
-nav .on{color:var(--text);font-weight:700}
-nav .on i{background:var(--mine)}
-nav .badge{position:absolute;top:4px;left:calc(50% + 12px)}
+aside{position:relative}
+.view{padding-bottom:92px}
+nav{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;display:flex;gap:2px;padding:6px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 22px #0003}
+nav button{flex:1;min-width:0;background:none;color:var(--text);display:grid;justify-items:center;gap:1px;padding:7px 4px 6px;position:relative;border-radius:99px;font-size:13px;font-weight:600}
+nav i{font-style:normal;font-size:20px;padding:0;border-radius:0}
+nav .on{color:var(--red);background:var(--mine)}
+nav .badge{position:absolute;top:2px;left:calc(50% + 4px);border:2px solid var(--bg);padding:0 6px}
 
 #statusView h3{padding:14px;font-size:20px}
 #statuses{flex:none}
@@ -57,7 +58,7 @@ nav .badge{position:absolute;top:4px;left:calc(50% + 12px)}
 .ring .avatar{width:50px;height:50px;border:2px solid var(--bg)}
 .ring .plus{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;border:2px solid var(--bg)}
 .ring .plus .icon{width:12px;height:12px;stroke-width:3}
-.fabs{position:sticky;bottom:12px;margin:auto 14px 0 auto;flex:none;display:grid;justify-items:center;gap:10px}
+.fabs{position:sticky;bottom:90px;margin:auto 14px 0 auto;flex:none;display:grid;justify-items:center;gap:10px}
 .fabs button,.fabs label{display:grid;place-items:center;border-radius:50%;padding:0;box-shadow:0 4px 12px #0004}
 .fabs button{width:44px;height:44px;background:var(--soft);color:var(--text)}
 .fabs label{width:56px;height:56px;background:var(--red);color:#fff}
@@ -417,3 +418,18 @@ dialog.page[open]{display:flex;flex-direction:column}
 #updateBtn .icon{width:16px;height:16px}
 @keyframes nudge{50%{box-shadow:0 0 0 5px #1f9d4c44}}
 @media(prefers-reduced-motion:reduce){#updateBtn{animation:none}}
+
+nav .icon{width:26px;height:26px}
+/* Call screens stay on top of the app but don't lock it, so you can minimise and keep chatting */
+#callBox,#gcBox{position:fixed;inset:0;margin:0;z-index:50}
+#callBox.min,#gcBox.min{display:none!important}
+.minBtn{position:absolute;left:10px;top:10px;z-index:3;background:#0007!important;border-radius:50%!important;padding:10px!important;display:grid;place-items:center}
+#gcMin{padding:7px 9px!important}
+#callBar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:stretch;background:#1f9d4c;color:#fff;height:44px}
+#callBar button{background:none;border-radius:0;color:#fff;padding:0 14px}
+#callBarOpen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
+#callBarOpen strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#callBarOpen small{color:#fffc;margin-left:auto;white-space:nowrap}
+@media(max-width:420px){#callBarOpen small{display:none}}
+#callBarEnd{background:#d3121b;font-weight:700}
+body.incall #app{margin-top:44px;height:calc(100dvh - 44px)}
