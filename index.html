@@ -197,10 +197,12 @@
   <div class="controls">
     <button type="button" id="muteBtn">Mute</button>
     <button type="button" id="cameraBtn">Camera off</button>
+    <button type="button" id="flipBtn">Flip camera</button>
     <button type="button" id="acceptBtn">Accept</button>
     <button type="button" id="hangBtn">End</button>
   </div>
 </dialog>
+<div id="callPip" hidden title="Tap to return to the call"><video id="callPipVideo" autoplay playsinline muted></video></div>
 <div id="callBar" hidden>
   <button type="button" id="callBarOpen"><span data-icon="phone"></span><strong id="callBarName"></strong><span id="callBarTime"></span><small>Return to call</small></button>
   <button type="button" id="callBarEnd">End</button>
@@ -212,6 +214,7 @@
   <p id="gpCount" class="help"></p>
   <button type="button" id="gpGo" disabled>Create group</button>
 </dialog>
+<input type="file" id="groupPhotoFile" accept="image/*" hidden>
 <dialog id="infoBox" class="page">
   <div class="pbar"><button type="button" id="infoBack" aria-label="Back" data-icon="arrow-left"></button><strong id="infoTitle"></strong></div>
   <div id="infoBody" class="pbody"></div>
@@ -237,6 +240,7 @@
   <div class="ztools">
     <button type="button" id="gcMic" class="zt" data-icon="mic"><span>Mute</span></button>
     <button type="button" id="gcCam" class="zt" data-icon="video"><span>Start Video</span></button>
+    <button type="button" id="gcFlip" class="zt" data-icon="refresh-cw"><span>Flip</span></button>
     <button type="button" id="gcPeopleBtn" class="zt" data-icon="users"><span>Participants</span></button>
     <button type="button" id="gcShare" class="zt" data-icon="monitor-up"><span>Share</span></button>
     <button type="button" id="gcLeave" class="zleave">Leave</button>

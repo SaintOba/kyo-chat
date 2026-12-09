@@ -8,9 +8,9 @@ const initials = n => String(n || "?").replace(/^@/, "")[0].toUpperCase();
 const hueOf = s => [...String(s)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 11);
 const outVideo = c => c.screenTrack || c.videoTrack || null;
 
-async function startGroupCall(video) {
-  if (!peer?.group || gc) return;
-  const gid = peer.id, cid = crypto.randomUUID();
+async function startGroupCall(video, who = peer) {
+  if (!who?.group || gc) return;
+  const gid = who.id, cid = crypto.randomUUID();
   const ok = await joinGroupCall(gid, cid, video, true);
   if (!ok) return;
   const record = { t: "text", text: video ? "📹 Group video call" : "📞 Group voice call", gcall: cid, video, at: Date.now() };
@@ -90,6 +90,7 @@ async function joinGroupCall(gid, cid, video, starting) {
         if (s === "SUBSCRIBED") channel.track(gcMeta(c));
         if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") leaveGroupCall("No connection");
       });
+    markAnswered(cid);
     gcDraw(c);
     return true;
   } catch (err) { if (gc === c) leaveGroupCall(mediaError(err)); return false; }
@@ -242,7 +243,7 @@ function gcDraw(c) {
     if (t.video.srcObject !== stream && stream) t.video.srcObject = stream;
     t.video.play?.().catch(() => {});
     t.node.classList.toggle("novideo", !showVideo);
-    t.node.classList.toggle("mirror", !!x.self && !x.meta.screen);
+    t.node.classList.toggle("mirror", !!x.self && !x.meta.screen && c.facing !== "environment");
     t.node.classList.toggle("main", x.id === main);
     t.node.classList.toggle("speaking", c.speaking === x.id && !x.meta.muted);
     t.node.style.order = x.id === main ? -1 : i;
@@ -258,6 +259,7 @@ function gcDraw(c) {
   $("gcCam").classList.toggle("off", !c.cam);
   $("gcCam").lastChild.textContent = c.cam ? "Stop Video" : "Start Video";
   $("gcCam").firstChild.replaceWith(icon(c.cam ? "video" : "video-off"));
+  $("gcFlip").hidden = !c.cam || c.sharing;
   $("gcShare").classList.toggle("on", c.sharing);
   $("gcShare").lastChild.textContent = c.sharing ? "Stop Share" : "Share";
   $("gcShare").hidden = !navigator.mediaDevices?.getDisplayMedia;
@@ -319,6 +321,17 @@ $("gcCam").onclick = async () => {
     catch (err) { return alert("Allow camera access to turn on video."); }
     if (gc !== c) return c.videoTrack.stop();
   }
+  await gcSetVideo(c);
+};
+$("gcFlip").onclick = async () => {
+  const c = gc; if (!c?.cam || c.sharing) return;
+  const next = c.facing === "environment" ? "user" : "environment";
+  c.videoTrack?.stop();
+  try {
+    c.videoTrack = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next } } })).getVideoTracks()[0];
+    c.facing = next;
+    if (gc !== c) return c.videoTrack.stop();
+  } catch { c.videoTrack = null; c.cam = false; alert("Couldn't switch the camera."); }
   await gcSetVideo(c);
 };
 $("gcShare").onclick = async () => {

@@ -124,7 +124,7 @@ const mediaError = err => ["NotAllowedError", "NotFoundError", "NotReadableError
 
 async function startCall(video, who = peer) {
   if (!who || call || window.inGroupCall?.()) return;
-  if (who.group) return window.startGroupCall(video);
+  if (who.group) return window.startGroupCall(video, who);
   if (!window.RTCPeerConnection || !navigator.mediaDevices) return alert("Calls aren't supported in this browser.");
   stopRecording(false);
   const other = who.id;
@@ -199,6 +199,7 @@ function showCall(name, state) {
   callState(state);
   $("callBox").classList.remove("over");
   $("callBox").classList.toggle("video", call.video);
+  $("localVideo").style.transform = "scaleX(-1)";
   $("muteBtn").textContent = "Mute";
   $("cameraBtn").textContent = "Camera off";
   callButtons();
@@ -210,6 +211,7 @@ function callButtons() {
   $("muteBtn").hidden = incoming;
   $("cameraBtn").hidden = incoming || !call.video;
   $("callMin").hidden = incoming;
+  $("flipBtn").hidden = incoming || !call.video;
 }
 function callState(text) { $("callState").textContent = text; }
 function toggleTrack(kind, button, on, off) {
@@ -225,6 +227,23 @@ $("acceptBtn").onclick = acceptCall;
 $("hangBtn").onclick = () => call ? endCall(true) : $("callBox").close();
 $("muteBtn").onclick = e => toggleTrack("audio", e.target, "Mute", "Unmute");
 $("cameraBtn").onclick = e => toggleTrack("video", e.target, "Camera off", "Camera on");
+$("flipBtn").onclick = async () => {
+  const c = call;
+  if (!c?.stream || !c.pc) return;
+  const next = c.facing === "environment" ? "user" : "environment", old = c.stream.getVideoTracks()[0], was = old ? old.enabled : true;
+  old?.stop();
+  try {
+    const track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next } } })).getVideoTracks()[0];
+    if (call !== c) return track.stop();
+    track.enabled = was;
+    await c.pc.getSenders().find(s => s.track?.kind === "video" || s.track === null && old)?.replaceTrack(track);
+    if (old) c.stream.removeTrack(old);
+    c.stream.addTrack(track);
+    c.facing = next;
+    $("localVideo").srcObject = c.stream;
+    $("localVideo").style.transform = next === "user" ? "scaleX(-1)" : "none";
+  } catch { alert("Couldn't switch the camera."); }
+};
 $("callBox").oncancel = e => e.preventDefault();
 $("callBox").onclose = () => { if (call && !$("callBox").open) endCall(true); };
 window.addEventListener("pagehide", () => endCall(true));
@@ -258,9 +277,11 @@ async function showCalls() {
     }
     const ids = [...new Set(found.map(c => c.other))];
     const people = ids.length ? check(await db.from("profiles").select("id, username").in("id", ids)) : [];
+    const groupFound = window.groupCallHistory ? await groupCallHistory().catch(() => []) : [];
     if (run !== callRun || me?.id !== mine) return;
     const names = new Map(people.map(p => [p.id, p.username]));
-    callHistory = found.map(c => ({ ...c, name: names.get(c.other) || "unknown" }));
+    callHistory = [...found.map(c => ({ ...c, name: names.get(c.other) || "unknown" })), ...groupFound]
+      .sort((a, b) => new Date(b.at) - new Date(a.at));
     drawCalls();
   } catch (err) {
     if (run === callRun && me) $("callLog").replaceChildren(el("p", "Couldn't load calls: " + err.message, "help"));
@@ -286,16 +307,17 @@ function drawCalls() {
     const info = el("button", null, "info"), detail = el("small");
     const kind = g.missed ? "Missed" : g.out ? "Outgoing" : "Incoming";
     detail.append(icon(g.out ? "arrow-up-right" : "arrow-down-left"),
-      `${kind} · ${g.section === "Earlier" ? dayLabel(g.at) + ", " : ""}${clock(g.at)}`);
+      `${g.group ? "Group · " : ""}${kind} · ${g.section === "Earlier" ? dayLabel(g.at) + ", " : ""}${clock(g.at)}`);
     info.type = "button";
-    info.append(el("strong", "@" + g.name + (g.count > 1 ? ` (${g.count})` : "")), detail);
-    info.onclick = () => { tab("chats"); openChat({ id: g.other, username: g.name }); };
+    info.append(el("strong", (g.group ? "" : "@") + g.name + (g.count > 1 ? ` (${g.count})` : "")), detail);
+    const who = g.group ? { id: g.other, username: g.name, group: true } : { id: g.other, username: g.name };
+    info.onclick = () => { tab("chats"); openChat(who); };
     const again = el("button", null, "again");
     again.type = "button";
-    again.setAttribute("aria-label", `${g.video ? "Video" : "Voice"} call @${g.name}`);
+    again.setAttribute("aria-label", `${g.video ? "Video" : "Voice"} call ${g.group ? "" : "@"}${g.name}`);
     again.append(icon(g.video ? "video" : "phone"));
-    again.onclick = () => startCall(g.video, { id: g.other, username: g.name });
-    row.append(avatar(g.other, g.name), info, again);
+    again.onclick = () => startCall(g.video, who);
+    row.append(g.group ? groupAvatar(g.name, g.other) : avatar(g.other, g.name), info, again);
     out.push(row);
   }
   if (!out.length) out.push(el("p", missedOnly ? "No missed calls" : "No calls yet. Tap the red button to start one.", "help"));
