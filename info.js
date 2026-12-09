@@ -135,6 +135,15 @@ function drawInfo() {
     groupNote(g.id, `@${me.username} renamed the group to “${name}”`);
     await loadGroup(g.id).catch(() => {}); drawInfo(); loadList();
   }));
+  body.push(infoRow("pin", isPinned(peer.id) ? "Unpin chat" : "Pin chat", "Pinned chats stay at the top.", async () => { await togglePin(peer.id); drawInfo(); }));
+  body.push(infoRow("archive", isArchived(peer.id) ? "Unarchive chat" : "Archive chat", "Hide it from your list. It comes back when a new message arrives.", async () => {
+    await setFlag(peer.id, { archived: !isArchived(peer.id) }); $("infoBox").close(); loadList();
+  }));
+  if (!group) body.push(infoRow("ban", isBlocked(peer.id) ? "Unblock @" + peer.username : "Block @" + peer.username,
+    isBlocked(peer.id) ? "You can message and call each other again." : "They won't be able to message or call you.", async () => {
+      if (!isBlocked(peer.id) && !confirm(`Block @${peer.username}? They won't be able to message or call you.`)) return;
+      await setBlocked(peer.id, !isBlocked(peer.id)); drawInfo();
+    }, "red"));
   body.push(infoRow("trash", "Clear chat", null, clearChat, "red"));
   if (group) body.push(infoRow("log-out", "Leave group", null, async () => {
     if (!confirm(`Leave ${g.name}? You won't get its messages any more.`)) return;

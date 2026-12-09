@@ -106,6 +106,10 @@
         <label>Show message text<input type="checkbox" data-pref="preview"></label>
         <small>With Browser notifications on, you're alerted about new messages even when Kyo Chat is closed. Alerts for a closed app show who sent it, not the message.</small>
       </section>
+      <section class="panel" id="blockedPanel" hidden>
+        <h3>Blocked users</h3>
+        <ul id="blockedList"></ul>
+      </section>
       <section class="panel" id="installPanel">
         <h3>Install app</h3>
         <button type="button" id="install" hidden>Install Kyo Chat</button>
@@ -127,8 +131,10 @@
       <button type="button" id="selReply" aria-label="Reply" title="Reply" data-icon="reply"></button>
       <button type="button" id="selCopy" aria-label="Copy" title="Copy" data-icon="copy"></button>
       <button type="button" id="selDelete" aria-label="Delete" title="Delete" data-icon="trash"></button>
+      <button type="button" id="selEdit" aria-label="Edit" title="Edit" data-icon="pencil" hidden></button>
       <button type="button" id="selForward" aria-label="Forward" title="Forward" data-icon="forward"></button>
     </div>
+    <div id="reactBar" role="toolbar" aria-label="React" hidden></div>
     <header>
       <button id="back" class="link" aria-label="Back" data-icon="arrow-left"></button>
       <span id="peerAvatar"></span>
@@ -143,6 +149,7 @@
       <button type="button" id="replyCancel" class="link" aria-label="Cancel reply" data-icon="x"></button>
     </div>
     <div id="picker" hidden></div>
+    <div id="blockedBar" hidden><span id="blockedText"></span><button type="button" id="unblockBtn">Unblock</button></div>
     <form id="send" hidden>
       <div class="pill">
         <button type="button" id="emojiBtn" aria-label="Emojis" data-icon="smile"></button>
@@ -250,6 +257,12 @@
   <header><strong>New call</strong><button type="button" id="closeNewCall" class="link">Close</button></header>
   <div id="contacts"></div>
 </dialog>
+<dialog id="chatMenu">
+  <p id="chatMenuTitle"></p>
+  <button type="button" id="cmPin"></button>
+  <button type="button" id="cmArchive"></button>
+  <button type="button" id="cmClose">Cancel</button>
+</dialog>
 <dialog id="deleteBox">
   <p id="deleteTitle">Delete message?</p>
   <button type="button" id="deleteEveryone">Delete for everyone</button>
@@ -292,6 +305,7 @@
 <script src="groupcall.js"></script>
 <script src="attachments.js"></script>
 <script src="select.js"></script>
+<script src="more.js"></script>
 <script src="update.js"></script>
 </body>
 </html>

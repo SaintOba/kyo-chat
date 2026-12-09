@@ -43,7 +43,7 @@ async function signal(c, data) {
 
 async function onSignal(payload, mine) {
   const from = payload?.from;
-  if (!from || me?.id !== mine || from === mine) return;
+  if (!from || me?.id !== mine || from === mine || window.isBlocked?.(from)) return;
   let m;
   try { m = JSON.parse(await KC.open((await chatKey(from)).key, payload, from, mine)); } catch { return; }
   if (me?.id !== mine) return;
@@ -125,6 +125,7 @@ const mediaError = err => ["NotAllowedError", "NotFoundError", "NotReadableError
 async function startCall(video, who = peer) {
   if (!who || call || window.inGroupCall?.()) return;
   if (who.group) return window.startGroupCall(video, who);
+  if (window.isBlocked?.(who.id)) return alert(`You blocked @${who.username}. Unblock them to call.`);
   if (!window.RTCPeerConnection || !navigator.mediaDevices) return alert("Calls aren't supported in this browser.");
   stopRecording(false);
   const other = who.id;
@@ -143,7 +144,7 @@ async function startCall(video, who = peer) {
     c.timeout = setTimeout(() => endCall(true, "No answer"), RING_MS);
     // A normal chat message: it keeps a record and triggers the push alert if their app is closed
     const record = { t: "text", text: video ? "📹 Video call" : "📞 Voice call", call: c.id, video };
-    deliver(other, MARK + JSON.stringify(record)).then(refreshCalls).catch(() => {});
+    deliver(other, MARK + JSON.stringify(record), video ? "video" : "voice").then(refreshCalls).catch(() => {});
   } catch (err) { if (call === c) endCall(false, mediaError(err)); }
 }
 

@@ -145,6 +145,7 @@ async function loadGroupThread() {
   if (peer?.id !== gid) return;
   msgs.clear(); gReads.clear();
   list.forEach(m => msgs.set(m.id, m));
+  window.setThread?.(gid, data.length ? data[data.length - 1].mid : null, data.length < 100);
   render(); await markGroupRead(); refreshReads();
 }
 
@@ -154,6 +155,7 @@ async function groupIncoming(r, fresh) {
   const old = msgs.get(r.mid);
   const text = old && old.ciphertext === r.ciphertext ? old.text : await reveal(r, r.sender_id);
   if (!me) return;
+  if (r.sender_id !== me.id) await window.unarchive?.(r.group_id);
   if (gTypers.has(r.sender_id)) { clearTimeout(gTypers.get(r.sender_id).timer); gTypers.delete(r.sender_id); showStatus(); }
   if (fresh && r.sender_id !== me.id) { notifyGroup(r, text); maybeInvite(r, text); }
   if (peer?.id === r.group_id && inThread) {
@@ -174,7 +176,7 @@ async function markGroupRead() {
 }
 
 // ---- Sending ----
-async function deliverGroup(gid, body, retried) {
+async function deliverGroup(gid, body, retried, ring) {
   const from = me.id;
   const g = await loadGroup(gid);
   const rows = [], skipped = [];
@@ -183,9 +185,9 @@ async function deliverGroup(gid, body, retried) {
     catch (err) { if (m.id === from) throw err; skipped.push("@" + m.username); }
   }
   if (me?.id !== from) return;
-  const { data, error } = await db.rpc("send_group_message", { p_group: gid, p_rows: rows });
+  const { data, error } = await db.rpc("send_group_message", { p_group: gid, p_rows: rows, ...(ring ? { p_ring: ring } : {}) });
   if (error) {
-    if (!retried && /no longer in this group/.test(error.message)) return deliverGroup(gid, body, true);
+    if (!retried && /no longer in this group/.test(error.message)) return deliverGroup(gid, body, true, ring);
     if (/not in this group/.test(error.message)) groupGone(gid);
     throw error;
   }
@@ -270,7 +272,7 @@ function listenGroups() {
       if (peer?.id === p.new.id) { peer.username = p.new.name; $("peer").textContent = p.new.name; $("peerAvatar").replaceChildren(groupAvatar(p.new.name, p.new.id)); }
       loadList();
     })
-    .subscribe(s => { if (s === "SUBSCRIBED") { loadList(); if (peer?.group) loadGroupThread(); } });
+    .subscribe(s => { if (s === "SUBSCRIBED") { loadList(); if (peer?.group) loadGroupThread(); window.checkRecentInvites?.(); } });
   loadMutes();
 }
 function stopGroups() {

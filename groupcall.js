@@ -14,7 +14,7 @@ async function startGroupCall(video, who = peer) {
   const ok = await joinGroupCall(gid, cid, video, true);
   if (!ok) return;
   const record = { t: "text", text: video ? "📹 Group video call" : "📞 Group voice call", gcall: cid, video, at: Date.now() };
-  deliverGroup(gid, MARK + JSON.stringify(record)).catch(err => flash("Call started, but the group wasn't told: " + err.message));
+  deliverGroup(gid, MARK + JSON.stringify(record), false, video ? "video" : "voice").catch(err => flash("Call started, but the group wasn't told: " + err.message));
 }
 
 // A "Join" button inside the call message

@@ -234,14 +234,15 @@ async function loadList() {
   const run = ++listRun, q = $("search").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
   const [res, groupRows] = await Promise.all([q
     ? db.from("profiles").select("user_id:id, username").ilike("username", `%${q.replace(/_/g, "\\_")}%`).neq("id", me.id).limit(20)
-    : db.rpc("chat_list"), window.groupRows ? window.groupRows(q) : []]);
+    : db.rpc("chat_list"), window.groupRows ? window.groupRows(q) : [], q ? 0 : window.loadFlags?.()]);
   if (run !== listRun || !me) return;
   const rows = [...(res.data || [])];
   if (!q) await Promise.all(rows.map(async r => r.body = await reveal(r, r.user_id)));
   if (run !== listRun || !me) return;
   rows.push(...groupRows);
   if (!q) rows.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  const items = rows.map(r => {
+  const shown = q || !window.arrange ? rows : window.arrange(rows);
+  const items = shown.map(r => {
     const li = el("li", null, peer?.id === r.user_id ? "active" : ""), info = el("div");
     info.append(el("strong", (r.group ? "" : "@") + r.username));
     if (r.body) { const last = el("small", r.sender_id === me.id ? "You: " : ""); last.append(rich(preview(r.body))); info.append(last); }
@@ -253,8 +254,10 @@ async function loadList() {
       if (muted) when.append(" ", icon("bell-off"));
       side.append(when);
       if (r.unread > 0) side.append(el("span", r.unread, "badge" + (muted ? " muted" : "")));
+      else if (window.isPinned?.(r.user_id)) side.append(el("span", null, "pinmark")), side.lastChild.append(icon("pin"));
       li.append(side);
     }
+    window.chatMenu?.(li, r);
     li.onclick = () => openChat(r.group ? { id: r.user_id, username: r.username, group: true } : { id: r.user_id, username: r.username });
     return li;
   });
@@ -263,6 +266,7 @@ async function loadList() {
     $("total").textContent = total; $("total").hidden = !total;
     document.title = total ? `(${total}) Kyo Chat` : "Kyo Chat";
   }
+  if (!q && window.archiveRow) items.unshift(...window.archiveRow(rows));
   if (!items.length) items.push(el("li", res.error ? res.error.message : q ? "No user found" : "Search a username to start chatting", "empty"));
   $("list").replaceChildren(...items);
 }
@@ -279,7 +283,7 @@ async function openChat(p) {
   $("peer").textContent = (p.group ? "" : "@") + p.username;
   $("peerAvatar").replaceChildren(p.group ? groupAvatar(p.username, p.id) : avatar(p.id, p.username));
   if (!p.group) showPeer(p);
-  $("send").hidden = false; $("verify").hidden = !!p.group; $("text").value = ""; composer();
+  $("send").hidden = false; $("verify").hidden = !!p.group; $("text").value = ""; composer(); window.updateBlocked?.();
   $("app").classList.add("open");
   $("search").value = "";
   showStatus(); render();
@@ -301,6 +305,7 @@ async function loadThread() {
   const hidden = await hiddenIds(data.map(m => m.id));
   if (peer?.id !== id) return;
   data.forEach(m => hidden.has(m.id) ? msgs.delete(m.id) : msgs.set(m.id, m));
+  window.setThread?.(id, data.length ? data[data.length - 1].id : null, data.length < 100);
   render(); await markRead();
 }
 
@@ -308,6 +313,7 @@ async function incoming(m) {
   if (!me || !keys) return;
   const other = m.sender_id === me.id ? m.recipient_id : m.sender_id;
   if (peer?.id === other && m.sender_id === other && !m.read_at) clearTyping();
+  if (m.sender_id === other) await window.unarchive?.(other);
   if (peer?.id === other && !hiddenNow.has(m.id)) {
     const text = await reveal(m, other);
     if (peer?.id !== other) return;
@@ -347,31 +353,37 @@ function paintTick(tick, m) {
   tick.title = rs ? `Read by ${rs.readers} of ${rs.total}` : "";
 }
 
-function render() {
-  const box = $("msgs");
-  box.replaceChildren(...[...msgs.values()].sort((a, b) => a.id - b.id).map(m => {
+function render(keepPlace) {
+  const box = $("msgs"), fromBottom = box.scrollHeight - box.scrollTop;
+  const all = [...msgs.values()].sort((a, b) => a.id - b.id);
+  const hide = window.derive ? window.derive(all) : new Set();
+  const list = all.filter(m => !hide.has(m.id));
+  box.replaceChildren(...list.flatMap((m, i) => {
     const note = parse(m.text);
-    if (note?.sys) { const n = el("div", null, "sysmsg"); n.append(el("span", String(note.text))); return n; }
-    const mine = m.sender_id === me.id, d = el("div", null, "msg" + (mine ? " mine" : ""));
-    const meta = el("small", clock(m.created_at));
-    if (mine) {
-      const tick = el("span");
-      paintTick(tick, m);
-      meta.append(tick);
+    let node;
+    if (note?.sys) { node = el("div", null, "sysmsg"); node.append(el("span", String(note.text))); }
+    else {
+      const mine = m.sender_id === me.id, d = node = el("div", null, "msg" + (mine ? " mine" : "") + (m.reacts?.size ? " has-reacts" : ""));
+      const meta = el("small", clock(m.created_at));
+      if (m.edited) meta.prepend("edited ");
+      if (mine) {
+        const tick = el("span");
+        paintTick(tick, m);
+        meta.append(tick);
+      }
+      d.dataset.id = m.id;
+      const gone = note?.t === "deleted";
+      d.append(content(m.text), meta);
+      if (peer?.group && !mine) d.prepend(senderTag(m.sender_id));
+      if (m.reacts?.size && !gone) d.append(window.reactBadge(m));
+      if (!gone) d.ondblclick = () => setReply(m); // hold a message for everything else (select.js)
     }
-    d.dataset.id = m.id;
-    const gone = parse(m.text)?.t === "deleted";
-    d.append(content(m.text), meta);
-    if (peer?.group && !mine) d.prepend(senderTag(m.sender_id));
-    if (!gone) d.ondblclick = () => setReply(m); // hold a message for everything else (select.js)
-    return d;
-  }).flatMap((node, i, all) => {
-    const sorted = [...msgs.values()].sort((a, b) => a.id - b.id);
-    const label = dayLabel(sorted[i].created_at);
-    return !i || dayLabel(sorted[i - 1].created_at) !== label ? [el("div", label, "day"), node] : [node];
+    const label = dayLabel(m.created_at);
+    return !i || dayLabel(list[i - 1].created_at) !== label ? [el("div", label, "day"), node] : [node];
   }));
-  box.scrollTop = box.scrollHeight;
+  box.scrollTop = keepPlace ? box.scrollHeight - fromBottom : box.scrollHeight;
   window.paintSelection?.();
+  window.afterRender?.();
 }
 
 function showStatus() {
@@ -382,11 +394,11 @@ function showStatus() {
 $("back").onclick = () => { window.clearSelection?.(); stopRecording(false); resetExtras(); $("text").value = ""; $("verify").hidden = true; $("send").hidden = true; $("peer").textContent = "Select a chat"; $("status").textContent = ""; $("msgs").replaceChildren(); $("app").classList.remove("open"); peer = null; msgs.clear(); loadList(); };
 
 // Encrypts and sends one message
-async function deliver(to, body) {
-  if (groupsById.has(to)) return deliverGroup(to, body);
+async function deliver(to, body, ring) {
+  if (groupsById.has(to)) return deliverGroup(to, body, false, ring);
   const from = me.id;
   const sealed = await KC.seal((await chatKey(to)).key, body, from, to);
-  const { data, error } = await db.from("messages").insert({ sender_id: from, recipient_id: to, ...sealed }).select().single();
+  const { data, error } = await db.from("messages").insert({ sender_id: from, recipient_id: to, ...sealed, ...(ring ? { ring } : {}) }).select().single();
   if (error) throw error;
   incoming(data);
 }
@@ -395,6 +407,7 @@ $("send").onsubmit = async e => {
   e.preventDefault();
   const body = $("text").value.replaceAll("\u0001", "").trim();
   if (!body || !peer) return;
+  if (editing !== null) return window.finishEdit(body);
   const to = peer.id, re = replyTo, original = re === null ? null : msgs.get(re);
   $("text").value = ""; composer(); setReply(null); $("picker").hidden = true; lastSent = 0;
   try { await deliver(to, re === null ? body : "\u0001" + JSON.stringify({ t: "text", text: body, re })); }

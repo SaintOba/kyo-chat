@@ -125,10 +125,10 @@ $("emojiBtn").onclick = () => {
 $("text").addEventListener("focus", () => $("picker").hidden = true);
 
 // Replies point at the original message, so a quote can't be faked
-let replyTo = null;
+let replyTo = null, editing = null;
 const author = m => m.sender_id === me.id ? "You" : "@" + (peer.group ? memberName(peer.id, m.sender_id) : peer.username);
 function setReply(m) {
-  replyTo = m ? m.id : null;
+  replyTo = m ? m.id : null; editing = null;
   $("replyBar").hidden = !m;
   if (!m) return;
   $("replyWho").textContent = author(m);

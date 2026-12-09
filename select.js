@@ -13,11 +13,12 @@ function paintSelection() {
   const list = chosen(), on = !!list.length;
   $("selectBar").hidden = !on;
   $("chat").classList.toggle("selecting", on);
-  if (!on) return;
+  if (!on) { $("reactBar").hidden = true; return; }
   $("selectCount").textContent = list.length;
   $("selReply").hidden = list.length !== 1 || isGone(list[0]);
   $("selCopy").hidden = !list.some(m => !isGone(m) && copyable(m));
   $("selForward").hidden = !list.every(canForward);
+  window.paintMoreSelection?.(list);
 }
 function clearSelection() { selected.clear(); paintSelection(); }
 function toggle(id) {
