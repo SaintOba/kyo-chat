@@ -133,6 +133,9 @@ async function startCall(video, who = peer) {
   showCall("@" + who.username, "Calling…");
   try {
     const pc = await media(c);
+    // Tell their phone right away, so its alert arrives while the call is still ringing
+    const record = { t: "text", text: video ? "📹 Video call" : "📞 Voice call", call: c.id, video };
+    deliver(other, MARK + JSON.stringify(record), video ? "video" : "voice").then(refreshCalls).catch(() => {});
     await pc.setLocalDescription(await pc.createOffer());
     await gathered(pc);
     if (call !== c) return;
@@ -142,9 +145,6 @@ async function startCall(video, who = peer) {
     callState("Ringing…");
     c.repeat = setInterval(() => send().catch(() => {}), 3000);
     c.timeout = setTimeout(() => endCall(true, "No answer"), RING_MS);
-    // A normal chat message: it keeps a record and triggers the push alert if their app is closed
-    const record = { t: "text", text: video ? "📹 Video call" : "📞 Voice call", call: c.id, video };
-    deliver(other, MARK + JSON.stringify(record), video ? "video" : "voice").then(refreshCalls).catch(() => {});
   } catch (err) { if (call === c) endCall(false, mediaError(err)); }
 }
 
