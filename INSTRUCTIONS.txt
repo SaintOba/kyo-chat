@@ -1,0 +1,3 @@
+CALL + GROUP POLISH UPDATE
+Upload all 10 files to your GitHub repo (replace the old ones). Do NOT touch config.js, push.js or turn.js.
+Wait for Vercel, then tap the green Update button next to KyoChat (or close and reopen the app).

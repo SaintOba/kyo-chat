@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Kyo Chat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d3121b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="auth">
+  <form id="authForm">
+    <h1>Kyo<span>Chat</span></h1>
+    <input id="username" placeholder="Username (a-z, 0-9, _)" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" hidden>
+    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Password" minlength="6" autocomplete="current-password" required>
+    <button id="authBtn">Log in</button>
+    <p id="authMsg" role="status"></p>
+    <button type="button" id="toggle" class="link">New here? Create an account</button>
+  </form>
+</section>
+
+<section id="lock" hidden>
+  <form id="lockForm">
+    <h1 id="lockTitle"></h1>
+    <p id="lockHelp"></p>
+    <input id="code" placeholder="Recovery key" autocomplete="off" autocapitalize="characters" spellcheck="false" hidden>
+    <input id="pass" type="password" placeholder="Encryption passphrase" autocomplete="off" required>
+    <input id="pass2" type="password" placeholder="Repeat passphrase" autocomplete="off">
+    <button id="lockBtn">Continue</button>
+    <p id="lockMsg" role="status"></p>
+    <button type="button" id="forgot" class="link" hidden>Forgot passphrase?</button>
+    <button type="button" id="lockOut" class="link">Log out</button>
+  </form>
+</section>
+
+<section id="recovery" hidden>
+  <form id="recForm">
+    <h1>Save your recovery key</h1>
+    <p class="help">If you forget your passphrase, this is the only way back into your chats. Keep it private, in a password manager or written down somewhere safe. It won't be shown again.</p>
+    <output id="recCode"></output>
+    <button type="button" id="copy" class="link">Copy</button>
+    <label><input type="checkbox" required> I have saved my recovery key</label>
+    <button>Continue</button>
+    <button type="button" id="recOut" class="link">Log out</button>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <aside>
+    <header>
+      <h2>Kyo<span>Chat</span></h2>
+      <button type="button" id="updateBtn" hidden data-icon="refresh-cw" title="A new version is ready">Update</button>
+
+    </header>
+    <div id="chatsView" class="view">
+      <input id="search" type="search" placeholder="Search username">
+      <ul id="list"></ul>
+      <div class="fabs"><button type="button" id="newGroup" class="main" data-icon="users" aria-label="New group" title="New group"></button></div>
+    </div>
+    <div id="callsView" class="view" hidden>
+      <h3>Calls</h3>
+      <div id="callFilter"><button type="button" id="allCalls" class="on">All</button><button type="button" id="missedCalls">Missed</button></div>
+      <div id="callLog"></div>
+      <p class="help">Shows calls from your latest messages.</p>
+      <div class="fabs"><button type="button" id="newCall" class="main" data-icon="phone" aria-label="New call" title="New call"></button></div>
+    </div>
+    <div id="statusView" class="view" hidden>
+      <h3>Status</h3>
+      <div id="statuses"></div>
+      <p class="help">Status lasts 24 hours and goes to people you've sent a message to.</p>
+      <div class="fabs">
+        <button type="button" id="textStatus" aria-label="Text status" data-icon="pencil"></button>
+        <label title="Photo status" data-icon="camera"><input id="statusPhoto" type="file" accept="image/*" hidden></label>
+      </div>
+    </div>
+    <div id="settingsView" class="view" hidden>
+      <section class="panel">
+        <h3>Profile</h3>
+        <label class="me" title="Change profile picture"><span id="myAvatar"></span><span><strong id="me"></strong><small>Tap to change picture</small></span><input id="avatarFile" type="file" accept="image/*" hidden></label>
+        <form id="profileForm">
+          <input id="displayName" placeholder="Display name" maxlength="40">
+          <input id="about" placeholder="About you" maxlength="160">
+          <button>Save profile</button>
+          <small id="profileMsg" role="status"></small>
+        </form>
+        <small>Your picture, name and about are visible to signed-in users and are not end-to-end encrypted.</small>
+      </section>
+      <section class="panel">
+        <h3>Appearance</h3>
+        <label>Theme<select data-pref="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Accent colour<input type="color" data-pref="accent"></label>
+        <label>Wallpaper<select data-pref="wallpaper"><option value="plain">Plain</option><option value="dots">Dots</option><option value="lines">Lines</option><option value="grid">Grid</option><option value="glow">Glow</option><option value="photo">My photo</option></select></label>
+        <label>Use my own photo<input id="wallPhoto" type="file" accept="image/*"></label>
+        <label>Text size<select data-pref="size"><option value="14">Small</option><option value="16">Normal</option><option value="19">Large</option></select></label>
+        <label>Bubbles<select data-pref="shape"><option value="round">Rounded</option><option value="square">Square</option></select></label>
+        <button type="button" id="resetLook" class="link">Reset appearance</button>
+      </section>
+      <section class="panel">
+        <h3>Notifications</h3>
+        <label>Message sound<input type="checkbox" data-pref="sound"></label>
+        <label>Browser notifications<input type="checkbox" data-pref="notify"></label>
+        <label>Show message text<input type="checkbox" data-pref="preview"></label>
+        <small>With Browser notifications on, you're alerted about new messages even when Kyo Chat is closed. Alerts for a closed app show who sent it, not the message.</small>
+      </section>
+      <section class="panel" id="blockedPanel" hidden>
+        <h3>Blocked users</h3>
+        <ul id="blockedList"></ul>
+      </section>
+      <section class="panel" id="installPanel">
+        <h3>Install app</h3>
+        <button type="button" id="install" hidden>Install Kyo Chat</button>
+        <small id="installHelp"></small>
+      </section>
+      <button id="logout" class="link" data-icon="log-out">Log out</button>
+    </div>
+    <nav>
+      <button id="openChats" class="on"><i data-icon="message-circle"></i><span>Chats</span><b id="total" class="badge" hidden></b></button>
+      <button id="openCalls"><i data-icon="phone"></i><span>Calls</span></button>
+      <button id="openStatus"><i data-icon="circle-dashed"></i><span>Status</span></button>
+      <button id="openSettings"><i data-icon="settings"></i><span>Settings</span></button>
+    </nav>
+  </aside>
+  <section id="chat">
+    <div id="selectBar" role="toolbar" aria-label="Selected messages" hidden>
+      <button type="button" id="selClose" aria-label="Cancel selection" data-icon="arrow-left"></button>
+      <strong id="selectCount"></strong>
+      <button type="button" id="selReply" aria-label="Reply" title="Reply" data-icon="reply"></button>
+      <button type="button" id="selCopy" aria-label="Copy" title="Copy" data-icon="copy"></button>
+      <button type="button" id="selDelete" aria-label="Delete" title="Delete" data-icon="trash"></button>
+      <button type="button" id="selEdit" aria-label="Edit" title="Edit" data-icon="pencil" hidden></button>
+      <button type="button" id="selForward" aria-label="Forward" title="Forward" data-icon="forward"></button>
+    </div>
+    <div id="reactBar" role="toolbar" aria-label="React" hidden></div>
+    <header>
+      <button id="back" class="link" aria-label="Back" data-icon="arrow-left"></button>
+      <span id="peerAvatar"></span>
+      <div id="peerInfo" title="View profile"><strong id="peer">Select a chat</strong><small id="status"></small></div>
+      <button type="button" id="voiceCall" class="link callBtn" data-icon="phone" aria-label="Voice call" title="Voice call"></button>
+      <button type="button" id="videoCall" class="link callBtn" data-icon="video" aria-label="Video call" title="Video call"></button>
+      <button id="verify" class="link" data-icon="shield-check" aria-label="Verify safety number" title="Verify safety number" hidden></button>
+    </header>
+    <div id="msgs"></div>
+    <div id="replyBar" hidden>
+      <div><strong id="replyWho"></strong><span id="replyText"></span></div>
+      <button type="button" id="replyCancel" class="link" aria-label="Cancel reply" data-icon="x"></button>
+    </div>
+    <div id="picker" hidden></div>
+    <div id="blockedBar" hidden><span id="blockedText"></span><button type="button" id="unblockBtn">Unblock</button></div>
+    <form id="send" hidden>
+      <div class="pill">
+        <button type="button" id="emojiBtn" aria-label="Emojis" data-icon="smile"></button>
+        <input id="text" placeholder="Message" maxlength="4000" autocomplete="off">
+        <label id="clip" title="Send a video or file" data-icon="paperclip"><input id="anyFile" type="file" hidden></label>
+        <label id="attach" title="Send photo" data-icon="camera"><input id="photo" type="file" accept="image/*" hidden></label>
+      </div>
+      <button type="button" id="cancel" class="link" hidden>Cancel</button>
+      <button type="button" id="mic" class="round" aria-label="Voice note" data-icon="mic"></button>
+      <button id="sendBtn" class="round" aria-label="Send" data-icon="send-horizontal" hidden></button>
+    </form>
+  </section>
+</main>
+
+<dialog id="statusBox" class="full">
+  <div class="bar">
+    <button type="button" id="closeStatus" aria-label="Close" data-icon="x"></button>
+    <button type="button" id="statusColour">Colour</button>
+  </div>
+  <form id="statusForm">
+    <img id="statusPreview" alt="Chosen photo" hidden>
+    <textarea id="statusText" maxlength="500" rows="4" aria-label="Status text"></textarea>
+    <button id="postBtn" aria-label="Post status" data-icon="send-horizontal"></button>
+  </form>
+</dialog>
+<dialog id="viewer" class="full">
+  <div id="viewerBars"></div>
+  <div class="bar">
+    <button type="button" id="closeViewer" aria-label="Back" data-icon="arrow-left"></button>
+    <span id="viewerAvatar"></span>
+    <div><strong id="viewerName"></strong><small id="viewerTime"></small></div>
+    <button type="button" id="deleteStatus">Delete</button>
+  </div>
+  <div id="viewerBody"></div>
+  <form id="replyStatus">
+    <input id="statusReply" placeholder="Reply" aria-label="Reply to status" maxlength="1000" autocomplete="off">
+    <button id="statusReplyBtn" aria-label="Send reply" data-icon="send-horizontal"></button>
+  </form>
+  <button type="button" id="viewsBtn" aria-expanded="false"></button>
+  <ul id="viewsList" hidden></ul>
+</dialog>
+
+<dialog id="profileBox">
+  <header><strong>Profile</strong><button id="closeProfile" class="link">Close</button></header>
+  <div class="profile"><span id="pAvatar"></span><h2 id="pName"></h2><small id="pUser"></small><p id="pAbout"></p></div>
+</dialog>
+<dialog id="callBox" class="full">
+  <button type="button" id="callMin" class="minBtn" aria-label="Minimise call, keep chatting" title="Minimise" data-icon="chevron-down"></button>
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay playsinline muted></video>
+  <div class="who"><strong id="callName"></strong><span id="callState" role="status"></span></div>
+  <div class="controls">
+    <button type="button" id="muteBtn">Mute</button>
+    <button type="button" id="cameraBtn">Camera off</button>
+    <button type="button" id="flipBtn">Flip camera</button>
+    <button type="button" id="acceptBtn">Accept</button>
+    <button type="button" id="hangBtn">End</button>
+  </div>
+</dialog>
+<div id="callPip" hidden title="Tap to return to the call"><video id="callPipVideo" autoplay playsinline muted></video></div>
+<div id="callBar" hidden>
+  <button type="button" id="callBarOpen"><span data-icon="phone"></span><strong id="callBarName"></strong><span id="callBarTime"></span><small>Return to call</small></button>
+  <button type="button" id="callBarEnd">End</button>
+</div>
+<dialog id="groupPickBox">
+  <header><strong id="gpTitle">New group</strong><button type="button" id="gpClose" class="link">Cancel</button></header>
+  <input id="gpName" placeholder="Group name" maxlength="40" autocomplete="off">
+  <div id="gpList"></div>
+  <p id="gpCount" class="help"></p>
+  <button type="button" id="gpGo" disabled>Create group</button>
+</dialog>
+<input type="file" id="groupPhotoFile" accept="image/*" hidden>
+<dialog id="infoBox" class="page">
+  <div class="pbar"><button type="button" id="infoBack" aria-label="Back" data-icon="arrow-left"></button><strong id="infoTitle"></strong></div>
+  <div id="infoBody" class="pbody"></div>
+</dialog>
+<dialog id="gcInvite">
+  <span class="avatar group" data-icon="users"></span>
+  <div><strong id="gcInviteGroup"></strong><small id="gcInviteText"></small></div>
+  <button type="button" id="gcInviteNo">Decline</button>
+  <button type="button" id="gcInviteJoin">Join</button>
+</dialog>
+<dialog id="gcBox" class="full zoom">
+  <div class="zbar">
+    <button type="button" id="gcMin" aria-label="Minimise call, keep chatting" title="Minimise" data-icon="chevron-down"></button>
+    <span class="zshield" data-icon="shield-check"></span>
+    <strong id="gcTitle"></strong>
+    <span id="gcTimer" role="status"></span>
+    <button type="button" id="gcView" data-icon="layout-grid"><span>Speaker view</span></button>
+  </div>
+  <div class="zmain">
+    <div id="gcStage"></div>
+    <aside id="gcPeople" hidden><h4>Participants (<span id="gcPeopleCount">1</span>)</h4><div id="gcPeopleList"></div></aside>
+  </div>
+  <div class="ztools">
+    <button type="button" id="gcMic" class="zt" data-icon="mic"><span>Mute</span></button>
+    <button type="button" id="gcCam" class="zt" data-icon="video"><span>Start Video</span></button>
+    <button type="button" id="gcFlip" class="zt" data-icon="refresh-cw"><span>Flip</span></button>
+    <button type="button" id="gcPeopleBtn" class="zt" data-icon="users"><span>Participants</span></button>
+    <button type="button" id="gcShare" class="zt" data-icon="monitor-up"><span>Share</span></button>
+    <button type="button" id="gcLeave" class="zleave">Leave</button>
+  </div>
+</dialog>
+<dialog id="newCallBox">
+  <header><strong>New call</strong><button type="button" id="closeNewCall" class="link">Close</button></header>
+  <div id="contacts"></div>
+</dialog>
+<dialog id="chatMenu">
+  <p id="chatMenuTitle"></p>
+  <button type="button" id="cmPin"></button>
+  <button type="button" id="cmArchive"></button>
+  <button type="button" id="cmClose">Cancel</button>
+</dialog>
+<dialog id="deleteBox">
+  <p id="deleteTitle">Delete message?</p>
+  <button type="button" id="deleteEveryone">Delete for everyone</button>
+  <button type="button" id="deleteMe">Delete for me</button>
+  <button type="button" id="deleteCancel">Cancel</button>
+</dialog>
+<dialog id="forwardBox">
+  <header><strong>Forward to</strong><button type="button" id="forwardClose" class="link">Cancel</button></header>
+  <div id="forwardList"></div>
+  <button type="button" id="forwardSend" disabled>Send</button>
+</dialog>
+<dialog id="photoBox" class="full">
+  <div class="bar">
+    <button type="button" id="photoClose" aria-label="Back" data-icon="arrow-left"></button>
+    <a id="photoSave" download="photo.jpg">Save</a>
+  </div>
+  <div class="stage"><img id="photoFull" alt="Photo, full screen"></div>
+</dialog>
+<dialog id="docBox" class="full">
+  <div class="bar"><button type="button" id="docClose" aria-label="Back" data-icon="arrow-left"></button><strong id="docName"></strong></div>
+  <pre id="docText"></pre>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<button id="toast" hidden></button>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+<script src="media.js"></script>
+<script src="extras.js"></script>
+<script src="push.js"></script>
+<script src="settings.js"></script>
+<script src="turn.js"></script>
+<script src="calls.js"></script>
+<script src="groups.js"></script>
+<script src="info.js"></script>
+<script src="callbar.js"></script>
+<script src="groupcall.js"></script>
+<script src="attachments.js"></script>
+<script src="select.js"></script>
+<script src="more.js"></script>
+<script src="update.js"></script>
+</body>
+</html>
