@@ -247,7 +247,9 @@ $("flipBtn").onclick = async () => {
 };
 $("callBox").oncancel = e => e.preventDefault();
 $("callBox").onclose = () => { if (call && !$("callBox").open) endCall(true); };
-window.addEventListener("pagehide", () => endCall(true));
+// Leaving the app (home button, switching apps) must not hang up a call that is going.
+// Phones fire "pagehide" then too, so only end a call that hasn't connected yet.
+window.addEventListener("pagehide", () => { if (call && !call.since) endCall(true); });
 
 // ---- Calls tab ----
 // History comes from the encrypted call messages. Which calls you answered is remembered on this device.
