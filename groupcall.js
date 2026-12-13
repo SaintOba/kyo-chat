@@ -355,7 +355,7 @@ $("gcPeopleBtn").onclick = () => { $("gcPeople").hidden = !$("gcPeople").hidden;
 $("gcLeave").onclick = () => leaveGroupCall();
 $("gcBox").oncancel = e => e.preventDefault();
 $("gcBox").onclose = () => { if (gc) leaveGroupCall(); };
-window.addEventListener("pagehide", () => leaveGroupCall());
+window.addEventListener("pagehide", () => { if (gc && !gc.since) leaveGroupCall(); });
 window.addEventListener("resize", () => gc && gcDraw(gc));
 
 function leaveGroupCall(message) {

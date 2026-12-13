@@ -73,3 +73,30 @@ async function keepAwake(on) {
   } catch { wake = null; }
 }
 setInterval(() => { keepAwake(!!(call || gc)); syncPip(!!callMin && !!(call || gc)); }, 500);
+
+// Keep the call alive when the person leaves the app: show a call notification on the phone,
+// let them hang up from it, and bring video and the screen lock back when they return
+let sessionOn = false;
+function callSession(on, title) {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    if (on) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: "Call in progress", artist: title || "Kyo Chat", album: "Kyo Chat" });
+      navigator.mediaSession.playbackState = "playing";
+      try { navigator.mediaSession.setActionHandler("hangup", () => { if (call) endCall(true); else if (gc) leaveGroupCall(); }); } catch {}
+    } else {
+      navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none";
+      try { navigator.mediaSession.setActionHandler("hangup", null); } catch {}
+    }
+  } catch {}
+}
+setInterval(() => {
+  const on = !!(call || gc);
+  if (on !== sessionOn) { sessionOn = on; callSession(on, call ? "@" + (peer?.username || "") : "Group call"); }
+}, 700);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  $("remoteVideo")?.play?.().catch(() => {});
+  document.querySelectorAll("#gcBox video").forEach(v => v.play?.().catch(() => {}));
+  keepAwake(!!(call || gc));
+});
